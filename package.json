@@ -1,0 +1,97 @@
+{
+  "name": "markdown-preview-reader",
+  "displayName": "Markdown Preview Enhanced: Reader & Highlighter",
+  "description": "Interactive VS Code Markdown Preview with cumulative list stepping, permanent yellow highlights, reading progress bar, floating HUD, outline drawer, inverted dark/light code blocks with line numbers, hairline nib cursor, and image lightbox.",
+  "version": "0.1.0",
+  "publisher": "muhammad-hashim",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "author": {
+    "name": "Muhammad Hashim",
+    "url": "https://github.com/HashimThePassionate"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HashimThePassionate/markdown-preview-reader.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HashimThePassionate/markdown-preview-reader/issues"
+  },
+  "homepage": "https://github.com/HashimThePassionate/markdown-preview-reader#readme",
+  "galleryBanner": {
+    "color": "#0f172a",
+    "theme": "dark"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "markdown preview",
+    "markdown reader",
+    "markdown viewer",
+    "markdown theme",
+    "markdown css",
+    "markdown notes",
+    "markdown study",
+    "preview",
+    "preview plus",
+    "preview enhanced",
+    "highlighter",
+    "text highlighter",
+    "highlight",
+    "annotations",
+    "toc",
+    "table of contents",
+    "outline",
+    "scroll spy",
+    "stepper",
+    "checklist",
+    "reading progress",
+    "progress bar",
+    "hud",
+    "dark mode",
+    "night theme",
+    "code blocks",
+    "line numbers",
+    "image lightbox",
+    "image zoom"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "contributes": {
+    "markdown.previewScripts": [
+      "./preview.js"
+    ],
+    "markdown.previewStyles": [
+      "./style.css"
+    ],
+    "configuration": {
+      "title": "Markdown Preview Plus",
+      "properties": {
+        "mdPreviewPlus.autoHighlight": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically highlight selected text in yellow inside the Markdown Preview."
+        },
+        "mdPreviewPlus.showHud": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the floating collapsible HUD toolbar at the bottom-right of the Markdown Preview."
+        },
+        "mdPreviewPlus.showProgressBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the fixed reading progress bar and reading time estimate at the top of the Markdown Preview."
+        },
+        "mdPreviewPlus.codeBlockLineNumbers": {
+          "type": "boolean",
+          "default": true,
+          "description": "Display line numbers on inverted dark/light code blocks inside the Markdown Preview."
+        }
+      }
+    }
+  }
+}
