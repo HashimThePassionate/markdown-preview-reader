@@ -7,7 +7,7 @@ Turn VS Code's built-in Markdown Preview into an interactive study and reading w
 
 Everything runs locally inside VS Code's Markdown Preview with **zero external network requests**.
 
-![Markdown Preview Plus](./images/demo.gif)
+![Markdown Preview Plus](https://raw.githubusercontent.com/HashimThePassionate/markdown-preview-reader/main/images/demo.gif)
 
 *Click any list item to step cumulatively; progress and highlights persist locally.*
 
