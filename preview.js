@@ -412,6 +412,7 @@
   function applyTheme(theme, { persist = true, notify = false } = {}) {
     currentTheme = theme === 'dark' ? 'dark' : 'light';
     const isDark = currentTheme === 'dark';
+    document.documentElement?.classList.toggle('md-theme-dark', isDark);
     document.body?.classList.toggle('md-theme-dark', isDark);
 
     if (persist) {
@@ -471,9 +472,9 @@
       <div class="md-hud-body">
         <span class="md-hud-stat" data-role="progress-stat">0% • 1m</span>
         <span class="md-hud-steps" data-role="steps-stat" title="Active list items"></span>
-        <span class="md-hud-hl-count" data-role="hl-stat" title="Saved yellow highlights"></span>
+        <span class="md-hud-hl-count" data-role="hl-stat" title="Saved highlights"></span>
         <button type="button" class="md-hud-btn" data-action="hl-toggle" title="Auto-Highlight ON (Alt+H to pause)" aria-label="Toggle Auto-Highlight" aria-pressed="true">${HIGHLIGHTER_ICON_SVG}</button>
-        <button type="button" class="md-hud-btn" data-action="hl-clear" title="No highlights to clean" aria-label="Clean all yellow highlights" disabled>${ERASER_ICON_SVG}</button>
+        <button type="button" class="md-hud-btn" data-action="hl-clear" title="No highlights to clean" aria-label="Clean all highlights" disabled>${ERASER_ICON_SVG}</button>
         <span class="md-hud-divider" aria-hidden="true"></span>
         <button type="button" class="md-hud-btn" data-action="theme-toggle" title="Switch to Night Theme (Alt+D)" aria-label="Switch to Night Theme" aria-pressed="false">${MOON_ICON_SVG}</button>
         <button type="button" class="md-hud-btn" data-action="toc" title="Toggle Outline (Alt+T)" aria-label="Toggle Table of Contents">≡</button>
@@ -741,7 +742,7 @@
   }
 
   /* ==========================================================
-     Permanent Yellow Text Highlighter (Persisted in localStorage)
+     Permanent Theme-Matched Text Highlighter (Persisted in localStorage)
      ========================================================== */
   function withHighlightMutationLock(fn) {
     isApplyingHighlights = true;
@@ -1927,7 +1928,7 @@
      Global Event Delegation (Bound Once)
      ========================================================== */
   function bindInteractions() {
-    // Auto-highlight selected text permanently yellow on mouse release
+    // Auto-highlight selected text permanently on mouse release
     document.addEventListener('mouseup', (event) => {
       if (event.button !== 0 || event.altKey) return;
       if (!hlAutoEnabled) return;
@@ -1952,7 +1953,7 @@
     document.addEventListener('click', (event) => {
       if (isExtensionUI(event.target)) return;
 
-      // Alt+Click removes a single permanent yellow highlight
+      // Alt+Click removes a single permanent highlight
       if (event.altKey) {
         const mark = event.target.closest('mark.md-perm-highlight[data-hl-id]');
         if (mark) {
@@ -2044,7 +2045,7 @@
           showToast('Clean cancelled');
           return;
         }
-        // Esc only resets list steps; permanent yellow highlights stay untouched
+        // Esc only resets list steps; permanent highlights stay untouched
         clearAllActive();
         showToast('List steps cleared');
         return;
@@ -2180,6 +2181,14 @@
       clearTimeout(mutateTimer);
       mutateTimer = setTimeout(hydrateDocument, 50);
     });
+  }
+
+  try {
+    if (localStorage.getItem(THEME_MODE_KEY) === 'dark') {
+      document.documentElement?.classList.add('md-theme-dark');
+    }
+  } catch {
+    // Ignore storage restrictions
   }
 
   if (document.readyState === 'loading') {

@@ -1,8 +1,8 @@
 {
   "name": "markdown-preview-reader",
   "displayName": "Markdown Preview Enhanced: Reader & Highlighter",
-  "description": "Interactive VS Code Markdown Preview with cumulative list stepping, permanent yellow highlights, reading progress bar, floating HUD, outline drawer, inverted dark/light code blocks with line numbers, hairline nib cursor, and image lightbox.",
-  "version": "0.1.0",
+  "description": "Interactive VS Code Markdown Preview with cumulative list stepping, theme-matched highlights, reading progress bar, floating HUD, outline drawer, inverted code blocks with line numbers & HCL/Terraform highlighting, nib cursor, and image lightbox.",
+  "version": "0.1.1",
   "publisher": "muhammad-hashim",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -74,7 +74,7 @@
         "mdPreviewPlus.autoHighlight": {
           "type": "boolean",
           "default": true,
-          "description": "Automatically highlight selected text in yellow inside the Markdown Preview."
+          "description": "Automatically highlight selected text in a theme-matched color inside the Markdown Preview."
         },
         "mdPreviewPlus.showHud": {
           "type": "boolean",

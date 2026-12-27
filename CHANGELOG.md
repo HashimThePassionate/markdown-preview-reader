@@ -2,6 +2,28 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.1] - 2026-12-27
+
+### Added
+- Dedicated `.md-code-body` wrapper inside enhanced code blocks so the vertical left accent stripe stays pinned to the code body below the header bar.
+- Dynamic line-number gutter widths (`data-line-digits`) supporting 1- to 4-digit line counts cleanly.
+- Custom dark-mode scrollbar styling (`::-webkit-scrollbar`) matched to the `#0d1116` Night Theme surface.
+- Early `md-theme-dark` class bootstrap on `document.documentElement` before `DOMContentLoaded` to prevent a white flash when Night Theme is saved.
+
+### Changed
+- Redesigned inverted dark/light code blocks with a header bar, amber status dot (`#ddbf51` / `#e0c155`), lowercase language label, vertical left accent stripe (cyan-teal gradient in White Theme, royal blue gradient in Night Theme), and minimalist outline SVG icons for Copy and Wrap actions.
+- Replaced yellow persistent highlights with theme-matched accents: blue tint (`rgba(9, 105, 218, 0.28)`) with `#0f172a` text in White Theme, and high-contrast slate/silver (`rgba(203, 213, 225, 0.88)`) with `#0d1117` text in Night Theme; aligned HUD highlight badge, toggle, and eraser styling to match.
+- Refined the Night Theme palette with balanced slate/graphite accents across headings, links, active list bullets/steps, progress bar, Outline drawer, and HUD controls to remove harsh blue hover and scroll glows.
+- Updated `32x32` hairline nib cursor accents to match each theme (blue in White Theme, slate/white in Night Theme), with an active accent ring on tracked list items, highlights, and current headings.
+- Switched page horizontal overflow handling to `overflow-x: clip` and refined responsive padding (`28px 62px 76px` desktop, `24px 28px 72px` below `560px`).
+- Updated `mdPreviewPlus.autoHighlight` description and `README.md` documentation to reflect theme-matched highlights and current code block styling.
+
+### Fixed
+- Tightened HCL property key matching (`=(?![=>])`) so property names like `null` highlight as properties while `==` and `=>` operators remain intact.
+- Excluded `.md-code-body` and `.md-code-line` mutations from the `MutationObserver` to avoid unnecessary re-hydration cycles.
+- Hidden duplicate native VS Code copy buttons inside enhanced `<pre>` blocks (`pre.md-code-enhanced > button`).
+- Skipped auto-highlighting on double-clicks inside inline `` `code` `` elements so double-click copying stays clean.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added
