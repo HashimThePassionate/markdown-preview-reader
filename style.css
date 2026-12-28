@@ -602,41 +602,6 @@ html.md-theme-dark .md-hud-steps {
     color: #ffffff;
 }
 
-.md-theme-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-}
-
-.md-theme-icon-sun {
-    display: none;
-}
-
-html.md-theme-dark .md-theme-icon-moon {
-    display: none;
-}
-
-html.md-theme-dark .md-theme-icon-sun {
-    display: inline-flex;
-}
-
-.md-hud-btn.is-dark-active,
-html.md-theme-dark .md-hud-btn[data-action="theme-toggle"] {
-    background: rgba(203, 213, 225, 0.16);
-    border-color: #94a3b8;
-    color: #e6edf3;
-    box-shadow: 0 0 0 2px rgba(203, 213, 225, 0.12);
-}
-
-.md-hud-btn.is-dark-active:hover:not(:disabled),
-html.md-theme-dark .md-hud-btn[data-action="theme-toggle"]:hover:not(:disabled) {
-    background: #cbd5e1;
-    border-color: #cbd5e1;
-    color: #0d1116;
-    box-shadow: 0 0 0 2px rgba(203, 213, 225, 0.22);
-}
-
 html.md-theme-dark .md-hud-hl-count {
     background: rgba(203, 213, 225, 0.20);
     border-color: #6e7681;
@@ -1209,11 +1174,15 @@ mark.md-perm-highlight {
     font: inherit;
     font-weight: inherit !important;
     line-height: inherit;
-    padding: 0;
+    padding: 0.18em 0.06em;
     border-radius: 3px;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
     transition: background-color 0.14s ease, outline-color 0.14s ease;
+}
+
+:is(h1, h2, h3, h4, h5, h6) mark.md-perm-highlight {
+    padding: 0.06em 0.04em;
 }
 
 mark.md-perm-highlight:hover {
@@ -1973,6 +1942,7 @@ code:not(pre code) mark.md-perm-highlight,
 html.md-theme-dark code:not(pre code) mark.md-perm-highlight {
     background-color: var(--hl-yellow-hover) !important;
     color: var(--hl-text) !important;
+    padding: 0.08em 0.02em;
 }
 
 code:not(pre code)::selection,
@@ -2364,11 +2334,17 @@ pre .md-tok-type {
 }
 
 /* Permanent Theme-Matched Highlight inside Pre Blocks */
-pre code mark.md-perm-highlight,
-pre code mark.md-perm-highlight * {
+pre code mark.md-perm-highlight {
     background-color: var(--terminal-code-hl-bg) !important;
     color: var(--terminal-code-hl-text) !important;
+    padding: 0.14em 0.03em;
     border-radius: 2px !important;
+}
+
+pre code mark.md-perm-highlight * {
+    background-color: transparent !important;
+    color: var(--terminal-code-hl-text) !important;
+    padding: 0 !important;
 }
 
 body.is-alt-pressed pre code mark.md-perm-highlight:hover,

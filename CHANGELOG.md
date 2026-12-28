@@ -2,6 +2,21 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.3] - 2026-12-28
+
+### Added
+- **14-Theme Color Palette Switcher** (`7` Light + `7` Dark) powered by new `theme-switcher.js` and `themes-only.css` modules:
+  - **Light:** `White (Default)`, `Sepia Classic`, `Solarized Light`, `Nord Frost`, `Gruvbox Light`, `Rosé Pine Dawn`, `Everforest Light`.
+  - **Dark:** `Night`, `Dracula`, `Solarized Dark`, `Monokai Classic`, `One Dark Pro`, `Tokyo Night`, `Catppuccin Mocha`.
+- Dedicated **Palette** button in the floating HUD to pick any theme preset.
+- Theme keyboard shortcuts: **`Alt+C`** to open the theme picker menu and **`Alt+Shift+C`** to cycle through themes (alongside **`Alt+D`** for light/dark mode toggling).
+- Local persistence using `md-theme-mode-v1` and `md-theme-preset-v1` in `localStorage`.
+- Theme-scoped CSS rules via `html[data-md-theme="..."]` and `body.md-theme-dark` overrides, covering backgrounds, code blocks, syntax highlighting, persistent highlights, cursors, Outline drawer, and WCAG-oriented contrast across light and dark palettes.
+
+### Changed
+- Registered `./theme-switcher.js` (`markdown.previewScripts`) and `./themes-only.css` (`markdown.previewStyles`) in `package.json`, and updated the extension version to `0.1.3`.
+- Updated `README.md` with theme switcher documentation and updated keyboard shortcuts.
+
 ## [0.1.2] - 2026-12-28
 
 ### Added

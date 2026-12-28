@@ -111,19 +111,6 @@
     </svg>
   `;
 
-  const MOON_ICON_SVG = `
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-    </svg>
-  `;
-
-  const SUN_ICON_SVG = `
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="4"/>
-      <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-    </svg>
-  `;
-
   const COPY_ICON_SVG = `
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -472,31 +459,6 @@
     }
   }
 
-  function updateHudThemeButton() {
-    const hud = document.getElementById(IDS.hud);
-    const themeBtn = hud?.querySelector('[data-action="theme-toggle"]');
-    if (!themeBtn) return;
-
-    const isDark = currentTheme === 'dark';
-    const pressedStr = String(isDark);
-    const nextTitle = isDark
-      ? 'Switch to White Theme (Alt+D)'
-      : 'Switch to Night Theme (Alt+D)';
-    const nextLabel = isDark
-      ? 'Switch to White Theme'
-      : 'Switch to Night Theme';
-
-    if (themeBtn.getAttribute('aria-pressed') !== pressedStr) {
-      themeBtn.setAttribute('aria-pressed', pressedStr);
-    }
-    if (themeBtn.title !== nextTitle) {
-      themeBtn.title = nextTitle;
-    }
-    if (themeBtn.getAttribute('aria-label') !== nextLabel) {
-      themeBtn.setAttribute('aria-label', nextLabel);
-    }
-  }
-
   function applyTheme(theme, { persist = true, notify = false } = {}) {
     const nextTheme = theme === 'dark' ? 'dark' : 'light';
     const isDark = nextTheme === 'dark';
@@ -529,8 +491,6 @@
         });
       });
     }
-
-    updateHudThemeButton();
 
     if (persist) {
       clearTimeout(themePersistTimer);
@@ -852,7 +812,6 @@
         <button type="button" class="md-hud-btn" data-action="hl-clear" title="No highlights to clean" aria-label="Clean all highlights" disabled>${ERASER_ICON_SVG}</button>
         <span class="md-hud-divider" aria-hidden="true"></span>
         <button type="button" class="md-hud-btn md-hud-font-btn" data-action="font-toggle" title="Switch Font Family (Alt+F)" aria-label="Switch Font Family" aria-haspopup="menu" aria-expanded="false">Aa</button>
-        <button type="button" class="md-hud-btn" data-action="theme-toggle" title="Switch to Night Theme (Alt+D)" aria-label="Switch to Night Theme" aria-pressed="false"><span class="md-theme-icon md-theme-icon-moon" aria-hidden="true">${MOON_ICON_SVG}</span><span class="md-theme-icon md-theme-icon-sun" aria-hidden="true">${SUN_ICON_SVG}</span></button>
         <button type="button" class="md-hud-btn" data-action="toc" title="Toggle Outline (Alt+T)" aria-label="Toggle Table of Contents">≡</button>
         <button type="button" class="md-hud-btn" data-action="prev" title="Previous Section (Alt+↑)" aria-label="Previous Section">↑</button>
         <button type="button" class="md-hud-btn" data-action="next" title="Next Section (Alt+↓)" aria-label="Next Section">↓</button>
@@ -876,8 +835,6 @@
         handleClearHighlightsClick();
       } else if (action === 'font-toggle') {
         toggleFontMenu();
-      } else if (action === 'theme-toggle') {
-        toggleTheme();
       } else if (action === 'toc') {
         toggleTocDrawer();
       } else if (action === 'prev') {
@@ -901,7 +858,6 @@
     setHudCollapsed(hud, savedCollapsed, false);
 
     document.body.appendChild(hud);
-    updateHudThemeButton();
     updateHudFontButton();
     return hud;
   }
