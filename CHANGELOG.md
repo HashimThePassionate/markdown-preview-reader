@@ -2,6 +2,20 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.2] - 2026-12-28
+
+### Added
+- **10 Switchable Document Fonts** controllable via the new **`Aa`** HUD button or **`Alt+F`**: `System`, `Inter`, `Plus Jakarta Sans`, `DM Sans`, `Source Sans 3`, `Merriweather`, `Lora`, `Nunito`, `JetBrains Mono`, and `Poppins`.
+- Floating Font Picker popover (`#md-font-menu`) with live font previews, active selection badge, slim custom scrollbar, `focus-visible` states, and balanced slate hover overrides in Night Theme.
+- CSS font tokens (`--md-doc-font`, `--md-code-font`, `--md-doc-font-size`, `--md-doc-line-height`) with per-font `html[data-md-font="..."]` rules.
+- New `mdPreviewPlus.fontFamily` configuration setting in `package.json` for selecting the default preview font family.
+- Marketplace discoverability keywords: `fonts`, `typography`, `font switcher`, and `poppins`.
+
+### Changed
+- Expanded `#md-floating-hud .md-hud-body` `max-width` to `780px` so the new `Aa` font button never clips.
+- Applied selected document font across body text, headings, lists, blockquotes, tables, Outline drawer (`#md-toc-drawer`), `#md-toast`, and `#md-lightbox-caption` while keeping inline code and code blocks safely monospace via `--md-code-font` (switching to `JetBrains Mono` aligns both).
+- Updated `package.json` version to `0.1.2` and refreshed the extension description.
+
 ## [0.1.1] - 2026-12-27
 
 ### Added

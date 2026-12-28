@@ -8,6 +8,7 @@
     hud: 'md-floating-hud',
     tocDrawer: 'md-toc-drawer',
     tocOverlay: 'md-toc-overlay',
+    fontMenu: 'md-font-menu',
     lightbox: 'md-lightbox',
     toast: 'md-toast',
   };
@@ -17,6 +18,80 @@
   const HIGHLIGHT_MODE_KEY = 'md-highlight-mode-v1';
   const HUD_COLLAPSE_KEY = 'md-hud-collapsed-v1';
   const THEME_MODE_KEY = 'md-theme-mode-v1';
+  const FONT_FAMILY_KEY = 'md-font-family-v1';
+
+  const FONT_FAMILIES = [
+    {
+      id: 'system',
+      label: 'System Default',
+      tag: 'Native',
+      stack: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif',
+      googleFont: null,
+    },
+    {
+      id: 'inter',
+      label: 'Inter',
+      tag: 'UI Sans',
+      stack: '"Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif',
+      googleFont: 'Inter:wght@400;500;600;700;800',
+    },
+    {
+      id: 'jakarta',
+      label: 'Plus Jakarta Sans',
+      tag: 'Modern',
+      stack: '"Plus Jakarta Sans", "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif',
+      googleFont: 'Plus+Jakarta+Sans:wght@400;500;600;700;800',
+    },
+    {
+      id: 'dmsans',
+      label: 'DM Sans',
+      tag: 'Minimal',
+      stack: '"DM Sans", "Bahnschrift", "Helvetica Neue", Arial, sans-serif',
+      googleFont: 'DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600',
+    },
+    {
+      id: 'sourcesans',
+      label: 'Source Sans 3',
+      tag: 'Reading',
+      stack: '"Source Sans 3", "Source Sans Pro", "Calibri", "Verdana", sans-serif',
+      googleFont: 'Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600',
+    },
+    {
+      id: 'merriweather',
+      label: 'Merriweather',
+      tag: 'Serif',
+      stack: '"Merriweather", "Georgia", "Cambria", "Times New Roman", serif',
+      googleFont: 'Merriweather:ital,wght@0,400;0,700;0,900;1,400;1,700',
+    },
+    {
+      id: 'lora',
+      label: 'Lora',
+      tag: 'Book Serif',
+      stack: '"Lora", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif',
+      googleFont: 'Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600',
+    },
+    {
+      id: 'nunito',
+      label: 'Nunito',
+      tag: 'Rounded',
+      stack: '"Nunito", "Segoe UI Variable Display", "Century Gothic", "Trebuchet MS", sans-serif',
+      googleFont: 'Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400',
+    },
+    {
+      id: 'jetbrains',
+      label: 'JetBrains Mono',
+      tag: 'Mono',
+      stack: '"JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace',
+      googleFont: 'JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400',
+    },
+    {
+      id: 'poppins',
+      label: 'Poppins',
+      tag: 'Geometric',
+      stack: '"Poppins", "Montserrat", "Century Gothic", "Segoe UI", sans-serif',
+      googleFont: 'Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600',
+    },
+  ];
 
   const HL_CONTEXT_LEN = 32;
   const HL_CLEAR_CONFIRM_MS = 3000;
@@ -91,10 +166,16 @@
   let rafId = null;
   let toastTimer = null;
   let mutateTimer = null;
+  let themeSwitchRaf1 = null;
+  let themeSwitchRaf2 = null;
+  let themePersistTimer = null;
   let observer = null;
 
   let hlAutoEnabled = true;
   let currentTheme = 'light';
+  let currentFontId = 'system';
+  let allGoogleFontsRequested = false;
+  const loadedGoogleFonts = new Set();
   let hlClearArmed = false;
   let hlClearTimer = null;
   let isApplyingHighlights = false;
@@ -148,7 +229,7 @@
     if (!el) return false;
     return Boolean(
       el.closest(
-        `#${IDS.track}, #${IDS.hud}, #${IDS.tocDrawer}, #${IDS.tocOverlay}, #${IDS.lightbox}, #${IDS.toast}, .md-code-header, .md-code-lang, .md-code-dot, .md-code-lang-text, .md-code-actions, .md-anchor-link`
+        `#${IDS.track}, #${IDS.hud}, #${IDS.fontMenu}, #${IDS.tocDrawer}, #${IDS.tocOverlay}, #${IDS.lightbox}, #${IDS.toast}, .md-code-header, .md-code-lang, .md-code-dot, .md-code-lang-text, .md-code-actions, .md-anchor-link`
       )
     );
   }
@@ -397,36 +478,75 @@
     if (!themeBtn) return;
 
     const isDark = currentTheme === 'dark';
-    themeBtn.innerHTML = isDark ? SUN_ICON_SVG : MOON_ICON_SVG;
-    themeBtn.classList.toggle('is-dark-active', isDark);
-    themeBtn.setAttribute('aria-pressed', String(isDark));
-    themeBtn.title = isDark
+    const pressedStr = String(isDark);
+    const nextTitle = isDark
       ? 'Switch to White Theme (Alt+D)'
       : 'Switch to Night Theme (Alt+D)';
-    themeBtn.setAttribute(
-      'aria-label',
-      isDark ? 'Switch to White Theme' : 'Switch to Night Theme'
-    );
+    const nextLabel = isDark
+      ? 'Switch to White Theme'
+      : 'Switch to Night Theme';
+
+    if (themeBtn.getAttribute('aria-pressed') !== pressedStr) {
+      themeBtn.setAttribute('aria-pressed', pressedStr);
+    }
+    if (themeBtn.title !== nextTitle) {
+      themeBtn.title = nextTitle;
+    }
+    if (themeBtn.getAttribute('aria-label') !== nextLabel) {
+      themeBtn.setAttribute('aria-label', nextLabel);
+    }
   }
 
   function applyTheme(theme, { persist = true, notify = false } = {}) {
-    currentTheme = theme === 'dark' ? 'dark' : 'light';
-    const isDark = currentTheme === 'dark';
-    document.documentElement?.classList.toggle('md-theme-dark', isDark);
-    document.body?.classList.toggle('md-theme-dark', isDark);
+    const nextTheme = theme === 'dark' ? 'dark' : 'light';
+    const isDark = nextTheme === 'dark';
+    const root = document.documentElement;
+    const classChanged = Boolean(
+      root && root.classList.contains('md-theme-dark') !== isDark
+    );
 
-    if (persist) {
-      try {
-        localStorage.setItem(THEME_MODE_KEY, currentTheme);
-      } catch {
-        // Ignore storage restrictions
+    currentTheme = nextTheme;
+
+    if (classChanged && root) {
+      if (themeSwitchRaf1 !== null) {
+        window.cancelAnimationFrame(themeSwitchRaf1);
+        themeSwitchRaf1 = null;
       }
+      if (themeSwitchRaf2 !== null) {
+        window.cancelAnimationFrame(themeSwitchRaf2);
+        themeSwitchRaf2 = null;
+      }
+
+      // Suppress mass CSS transitions for the single repaint frame of theme switch
+      root.classList.add('md-theme-switching');
+      root.classList.toggle('md-theme-dark', isDark);
+
+      themeSwitchRaf1 = window.requestAnimationFrame(() => {
+        themeSwitchRaf1 = null;
+        themeSwitchRaf2 = window.requestAnimationFrame(() => {
+          themeSwitchRaf2 = null;
+          root.classList.remove('md-theme-switching');
+        });
+      });
     }
 
     updateHudThemeButton();
 
+    if (persist) {
+      clearTimeout(themePersistTimer);
+      themePersistTimer = setTimeout(() => {
+        try {
+          localStorage.setItem(THEME_MODE_KEY, currentTheme);
+        } catch {
+          // Ignore storage restrictions
+        }
+      }, 0);
+    }
+
     if (notify) {
-      showToast(isDark ? 'Night Theme ON (Alt+D)' : 'White Theme ON (Alt+D)');
+      window.requestAnimationFrame(() => {
+        showToast(isDark ? 'Night Theme ON (Alt+D)' : 'White Theme ON (Alt+D)');
+      });
     }
   }
 
@@ -435,6 +555,254 @@
       persist: true,
       notify: true,
     });
+  }
+
+  /* ==========================================================
+     Font Family Switcher (10 Fonts incl. Poppins, Persisted)
+     ========================================================== */
+  function getFontConfig(fontId) {
+    return FONT_FAMILIES.find((f) => f.id === fontId) || FONT_FAMILIES[0];
+  }
+
+  function loadFontFamily() {
+    try {
+      const saved = localStorage.getItem(FONT_FAMILY_KEY);
+      if (saved && FONT_FAMILIES.some((f) => f.id === saved)) {
+        return saved;
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+    return 'system';
+  }
+
+  function ensureGoogleFontStylesheet(fontOrAll) {
+    if (!document.head) return;
+    try {
+      if (fontOrAll === 'all') {
+        if (allGoogleFontsRequested) return;
+        allGoogleFontsRequested = true;
+        const linkId = 'md-gf-all-fonts';
+        if (document.getElementById(linkId)) return;
+
+        const familiesQuery = FONT_FAMILIES
+          .filter((f) => f.googleFont)
+          .map((f) => `family=${f.googleFont}`)
+          .join('&');
+        if (!familiesQuery) return;
+
+        const link = document.createElement('link');
+        link.id = linkId;
+        link.rel = 'stylesheet';
+        link.href = `https://fonts.googleapis.com/css2?${familiesQuery}&display=swap`;
+        link.addEventListener('load', () => {
+          document.fonts?.ready?.then(() => scheduleProgressUpdate()).catch(() => {});
+        });
+        document.head.appendChild(link);
+        FONT_FAMILIES.forEach((f) => {
+          if (f.googleFont) loadedGoogleFonts.add(f.id);
+        });
+        return;
+      }
+
+      const font = fontOrAll;
+      if (!font || !font.googleFont) return;
+      if (allGoogleFontsRequested || loadedGoogleFonts.has(font.id)) return;
+
+      loadedGoogleFonts.add(font.id);
+      const linkId = `md-gf-font-${font.id}`;
+      if (document.getElementById(linkId)) return;
+
+      const link = document.createElement('link');
+      link.id = linkId;
+      link.rel = 'stylesheet';
+      link.href = `https://fonts.googleapis.com/css2?family=${font.googleFont}&display=swap`;
+      link.addEventListener('load', () => {
+        document.fonts?.ready?.then(() => scheduleProgressUpdate()).catch(() => {});
+      });
+      document.head.appendChild(link);
+    } catch {
+      // Ignore blocked external stylesheet requests under strict CSP / offline mode
+    }
+  }
+
+  function updateHudFontButton() {
+    const hud = document.getElementById(IDS.hud);
+    const fontBtn = hud?.querySelector('[data-action="font-toggle"]');
+    if (!fontBtn) return;
+
+    const font = getFontConfig(currentFontId);
+    const isCustom = font.id !== 'system';
+    const isOpen = Boolean(document.getElementById(IDS.fontMenu)?.classList.contains('is-open'));
+
+    fontBtn.classList.toggle('has-custom-font', isCustom);
+    fontBtn.classList.toggle('is-font-menu-open', isOpen);
+    fontBtn.setAttribute('aria-expanded', String(isOpen));
+    fontBtn.title = `Font: ${font.label} (Alt+F menu, Alt+Shift+F cycle)`;
+    fontBtn.setAttribute('aria-label', `Switch document font (current: ${font.label})`);
+  }
+
+  function updateFontMenuSelection() {
+    const menu = document.getElementById(IDS.fontMenu);
+    if (!menu) return;
+
+    menu.querySelectorAll('.md-font-option').forEach((btn) => {
+      const active = btn.dataset.fontId === currentFontId;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-checked', String(active));
+    });
+  }
+
+  function applyFont(fontId, { persist = true, notify = false } = {}) {
+    const font = getFontConfig(fontId);
+    currentFontId = font.id;
+
+    const root = document.documentElement;
+    if (root) {
+      if (root.getAttribute('data-md-font') !== font.id) {
+        root.setAttribute('data-md-font', font.id);
+      }
+    }
+
+    ensureGoogleFontStylesheet(font);
+    updateHudFontButton();
+    updateFontMenuSelection();
+
+    if (persist) {
+      try {
+        localStorage.setItem(FONT_FAMILY_KEY, currentFontId);
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+
+    scheduleProgressUpdate();
+    document.fonts?.ready?.then(() => scheduleProgressUpdate()).catch(() => {});
+
+    if (notify) {
+      const idx = FONT_FAMILIES.findIndex((f) => f.id === font.id) + 1;
+      showToast(`Font (${idx}/${FONT_FAMILIES.length}): ${font.label}`);
+    }
+  }
+
+  function cycleFont(direction = 1) {
+    const idx = FONT_FAMILIES.findIndex((f) => f.id === currentFontId);
+    const nextIdx = (idx + direction + FONT_FAMILIES.length) % FONT_FAMILIES.length;
+    applyFont(FONT_FAMILIES[nextIdx].id, { persist: true, notify: true });
+  }
+
+  function positionFontMenu() {
+    const menu = document.getElementById(IDS.fontMenu);
+    const hud = document.getElementById(IDS.hud);
+    if (!menu || !hud) return;
+
+    const hudRect = hud.getBoundingClientRect();
+    const bottomPx = Math.max(12, Math.round(window.innerHeight - hudRect.top + 10));
+    const rightPx = Math.max(12, Math.round(window.innerWidth - hudRect.right));
+    menu.style.bottom = `${bottomPx}px`;
+    menu.style.right = `${Math.min(rightPx, Math.max(12, window.innerWidth - 310))}px`;
+  }
+
+  function ensureFontMenu() {
+    let menu = document.getElementById(IDS.fontMenu);
+    if (menu) return menu;
+
+    menu = document.createElement('div');
+    menu.id = IDS.fontMenu;
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'Choose Document Font Family');
+
+    const optionsHtml = FONT_FAMILIES.map((f, idx) => {
+      const num = String(idx + 1).padStart(2, '0');
+      const safeStack = f.stack.replace(/"/g, '&quot;');
+      return `
+        <button type="button" class="md-font-option" role="menuitemradio" aria-checked="false" data-font-id="${f.id}">
+          <span class="md-font-index">${num}</span>
+          <span class="md-font-sample" style="font-family: ${safeStack};">Aa</span>
+          <span class="md-font-meta">
+            <span class="md-font-name" style="font-family: ${safeStack};">${f.label}</span>
+            <span class="md-font-tag">${f.tag}</span>
+          </span>
+          <span class="md-font-check" aria-hidden="true">✓</span>
+        </button>
+      `;
+    }).join('');
+
+    menu.innerHTML = `
+      <div class="md-font-header">
+        <div class="md-font-title-group">
+          <strong>Font Family</strong>
+          <span class="md-font-count-pill">${FONT_FAMILIES.length}</span>
+        </div>
+        <button type="button" class="md-font-close" aria-label="Close font picker" title="Close (Esc)">×</button>
+      </div>
+      <div class="md-font-list">${optionsHtml}</div>
+      <div class="md-font-footer">Alt+F menu &bull; Alt+Shift+F cycle</div>
+    `;
+
+    menu.querySelector('.md-font-close').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleFontMenu(false);
+      document.querySelector('[data-action="font-toggle"]')?.focus();
+    });
+
+    menu.addEventListener('click', (e) => {
+      const option = e.target.closest('.md-font-option');
+      if (!option) return;
+      e.stopPropagation();
+      applyFont(option.dataset.fontId, { persist: true, notify: true });
+    });
+
+    menu.addEventListener('keydown', (e) => {
+      const options = Array.from(menu.querySelectorAll('.md-font-option'));
+      if (!options.length) return;
+      const currentIdx = options.indexOf(document.activeElement);
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % options.length;
+        options[nextIdx].focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prevIdx = currentIdx === -1 ? options.length - 1 : (currentIdx - 1 + options.length) % options.length;
+        options[prevIdx].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        options[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        options[options.length - 1].focus();
+      }
+    });
+
+    document.body.appendChild(menu);
+    updateFontMenuSelection();
+    return menu;
+  }
+
+  function toggleFontMenu(forceState) {
+    const menu = ensureFontMenu();
+    const willOpen =
+      typeof forceState === 'boolean' ? forceState : !menu.classList.contains('is-open');
+
+    if (willOpen) {
+      const drawer = document.getElementById(IDS.tocDrawer);
+      if (drawer?.classList.contains('is-open')) {
+        toggleTocDrawer(false);
+      }
+      ensureGoogleFontStylesheet('all');
+      updateFontMenuSelection();
+      positionFontMenu();
+    }
+
+    menu.classList.toggle('is-open', willOpen);
+    updateHudFontButton();
+
+    if (willOpen) {
+      const activeBtn = menu.querySelector('.md-font-option.is-active') || menu.querySelector('.md-font-option');
+      activeBtn?.focus({ preventScroll: true });
+      activeBtn?.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   /* ==========================================================
@@ -451,6 +819,13 @@
         'aria-label',
         collapsed ? 'Show toolbar' : 'Hide toolbar to side'
       );
+    }
+
+    if (collapsed) {
+      const fontMenu = document.getElementById(IDS.fontMenu);
+      if (fontMenu?.classList.contains('is-open')) {
+        toggleFontMenu(false);
+      }
     }
 
     if (persist) {
@@ -476,7 +851,8 @@
         <button type="button" class="md-hud-btn" data-action="hl-toggle" title="Auto-Highlight ON (Alt+H to pause)" aria-label="Toggle Auto-Highlight" aria-pressed="true">${HIGHLIGHTER_ICON_SVG}</button>
         <button type="button" class="md-hud-btn" data-action="hl-clear" title="No highlights to clean" aria-label="Clean all highlights" disabled>${ERASER_ICON_SVG}</button>
         <span class="md-hud-divider" aria-hidden="true"></span>
-        <button type="button" class="md-hud-btn" data-action="theme-toggle" title="Switch to Night Theme (Alt+D)" aria-label="Switch to Night Theme" aria-pressed="false">${MOON_ICON_SVG}</button>
+        <button type="button" class="md-hud-btn md-hud-font-btn" data-action="font-toggle" title="Switch Font Family (Alt+F)" aria-label="Switch Font Family" aria-haspopup="menu" aria-expanded="false">Aa</button>
+        <button type="button" class="md-hud-btn" data-action="theme-toggle" title="Switch to Night Theme (Alt+D)" aria-label="Switch to Night Theme" aria-pressed="false"><span class="md-theme-icon md-theme-icon-moon" aria-hidden="true">${MOON_ICON_SVG}</span><span class="md-theme-icon md-theme-icon-sun" aria-hidden="true">${SUN_ICON_SVG}</span></button>
         <button type="button" class="md-hud-btn" data-action="toc" title="Toggle Outline (Alt+T)" aria-label="Toggle Table of Contents">≡</button>
         <button type="button" class="md-hud-btn" data-action="prev" title="Previous Section (Alt+↑)" aria-label="Previous Section">↑</button>
         <button type="button" class="md-hud-btn" data-action="next" title="Next Section (Alt+↓)" aria-label="Next Section">↓</button>
@@ -498,6 +874,8 @@
         setHighlightMode(!hlAutoEnabled);
       } else if (action === 'hl-clear') {
         handleClearHighlightsClick();
+      } else if (action === 'font-toggle') {
+        toggleFontMenu();
       } else if (action === 'theme-toggle') {
         toggleTheme();
       } else if (action === 'toc') {
@@ -524,6 +902,7 @@
 
     document.body.appendChild(hud);
     updateHudThemeButton();
+    updateHudFontButton();
     return hud;
   }
 
@@ -690,8 +1069,14 @@
     const willOpen =
       typeof forceState === 'boolean' ? forceState : !drawer.classList.contains('is-open');
 
-    if (willOpen && !drawer.querySelector('.md-toc-list')?.children.length) {
-      rebuildTocList();
+    if (willOpen) {
+      const fontMenu = document.getElementById(IDS.fontMenu);
+      if (fontMenu?.classList.contains('is-open')) {
+        toggleFontMenu(false);
+      }
+      if (!drawer.querySelector('.md-toc-list')?.children.length) {
+        rebuildTocList();
+      }
     }
     drawer.classList.toggle('is-open', willOpen);
     overlay?.classList.toggle('is-open', willOpen);
@@ -1890,6 +2275,10 @@
   }
 
   function openLightbox(imgEl) {
+    const fontMenu = document.getElementById(IDS.fontMenu);
+    if (fontMenu?.classList.contains('is-open')) {
+      toggleFontMenu(false);
+    }
     const lb = ensureLightbox();
     const img = lb.querySelector('#md-lightbox-img');
     const caption = lb.querySelector('#md-lightbox-caption');
@@ -1951,6 +2340,16 @@
     });
 
     document.addEventListener('click', (event) => {
+      const fontMenu = document.getElementById(IDS.fontMenu);
+      if (fontMenu?.classList.contains('is-open')) {
+        const clickedInsideMenu = Boolean(event.target.closest(`#${IDS.fontMenu}`));
+        const clickedFontBtn = Boolean(event.target.closest('[data-action="font-toggle"]'));
+        if (!clickedInsideMenu && !clickedFontBtn) {
+          toggleFontMenu(false);
+          if (!isExtensionUI(event.target)) return;
+        }
+      }
+
       if (isExtensionUI(event.target)) return;
 
       // Alt+Click removes a single permanent highlight
@@ -2034,6 +2433,12 @@
           closeLightbox();
           return;
         }
+        const fontMenu = document.getElementById(IDS.fontMenu);
+        if (fontMenu?.classList.contains('is-open')) {
+          toggleFontMenu(false);
+          document.querySelector('[data-action="font-toggle"]')?.focus();
+          return;
+        }
         const drawer = document.getElementById(IDS.tocDrawer);
         if (drawer?.classList.contains('is-open')) {
           toggleTocDrawer(false);
@@ -2089,6 +2494,12 @@
       } else if (event.altKey && !event.shiftKey && (event.key === 'd' || event.key === 'D')) {
         event.preventDefault();
         toggleTheme();
+      } else if (event.altKey && event.shiftKey && (event.key === 'f' || event.key === 'F')) {
+        event.preventDefault();
+        cycleFont(1);
+      } else if (event.altKey && !event.shiftKey && (event.key === 'f' || event.key === 'F')) {
+        event.preventDefault();
+        toggleFontMenu();
       }
     });
 
@@ -2110,6 +2521,7 @@
   function hydrateDocument() {
     ensureProgressBar();
     ensureFloatingHUD();
+    ensureFontMenu();
     ensureTocDrawer();
     enhanceCodeBlocks();
     enhanceHeadings();
@@ -2117,6 +2529,7 @@
     restoreState();
     restoreHighlights();
     applyTheme(currentTheme, { persist: false });
+    applyFont(currentFontId, { persist: false });
 
     const bar = document.getElementById(IDS.bar);
     if (bar) bar.dataset.readMinutes = String(estimateReadingMinutes());
@@ -2162,7 +2575,9 @@
   function init() {
     hlAutoEnabled = loadHighlightMode();
     currentTheme = loadThemeMode();
+    currentFontId = loadFontFamily();
     applyTheme(currentTheme, { persist: false });
+    applyFont(currentFontId, { persist: false });
     hydrateDocument();
     bindInteractions();
     startObserver();
@@ -2174,6 +2589,9 @@
       () => {
         scheduleProgressUpdate();
         clampLightboxOnResize();
+        if (document.getElementById(IDS.fontMenu)?.classList.contains('is-open')) {
+          positionFontMenu();
+        }
       },
       { passive: true }
     );
@@ -2186,6 +2604,10 @@
   try {
     if (localStorage.getItem(THEME_MODE_KEY) === 'dark') {
       document.documentElement?.classList.add('md-theme-dark');
+    }
+    const savedFont = localStorage.getItem(FONT_FAMILY_KEY);
+    if (savedFont && FONT_FAMILIES.some((f) => f.id === savedFont)) {
+      document.documentElement?.setAttribute('data-md-font', savedFont);
     }
   } catch {
     // Ignore storage restrictions

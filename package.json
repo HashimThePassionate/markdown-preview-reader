@@ -1,8 +1,8 @@
 {
   "name": "markdown-preview-reader",
   "displayName": "Markdown Preview Enhanced: Reader & Highlighter",
-  "description": "Interactive VS Code Markdown Preview with cumulative list stepping, theme-matched highlights, reading progress bar, floating HUD, outline drawer, inverted code blocks with line numbers & HCL/Terraform highlighting, nib cursor, and image lightbox.",
-  "version": "0.1.1",
+  "description": "Interactive VS Code Markdown Preview with cumulative list stepping, theme-matched highlights, 10 switchable fonts (incl. Poppins), reading progress bar, floating HUD, outline drawer, inverted code blocks with line numbers & HCL/Terraform highlighting, nib cursor, and image lightbox.",
+  "version": "0.1.2",
   "publisher": "muhammad-hashim",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -42,6 +42,10 @@
     "text highlighter",
     "highlight",
     "annotations",
+    "fonts",
+    "typography",
+    "font switcher",
+    "poppins",
     "toc",
     "table of contents",
     "outline",
@@ -90,6 +94,23 @@
           "type": "boolean",
           "default": true,
           "description": "Display line numbers on inverted dark/light code blocks inside the Markdown Preview."
+        },
+        "mdPreviewPlus.fontFamily": {
+          "type": "string",
+          "enum": [
+            "system",
+            "inter",
+            "jakarta",
+            "dmsans",
+            "sourcesans",
+            "merriweather",
+            "lora",
+            "nunito",
+            "jetbrains",
+            "poppins"
+          ],
+          "default": "system",
+          "description": "Default document font family in the Markdown Preview (can also be switched live via the HUD Aa button or Alt+F)."
         }
       }
     }
