@@ -2,6 +2,19 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.5] - 2026-12-29
+
+### Changed
+- **Monokai Classic Highlight Alignment** in `highlight-history.css` (loaded after `themes-only.css`), replacing the harsh opaque yellow highlight with clean translucent theme-accent tokens (`--pulse-rgb`, fallback `#a6e22e`) and `#ffffff` text:
+  - `--hl-yellow-bg`: `rgba(var(--pulse-rgb, 166, 226, 46), 0.28)` for balanced readability matching White theme opacity.
+  - `--hl-yellow-hover`: `rgba(var(--pulse-rgb, 166, 226, 46), 0.38)` to sync hover states and inline `` `code` `` highlights.
+  - `--hl-yellow-solid`, `--hl-text`, and `--hl-edge` aligned to `var(--accent-blue, #a6e22e)`, `#ffffff`, and `rgba(var(--pulse-rgb, 166, 226, 46), 0.45)`.
+  - `--terminal-code-hl-bg` and `--terminal-code-hl-text` set to `rgba(var(--pulse-rgb, 166, 226, 46), 0.32)` and `#ffffff` so code-block highlights and selections match the Monokai accent.
+- Updated extension version to `0.1.5`.
+
+### Fixed
+- **Monokai Alt+Hover Remove Preview**: Added `html[data-md-theme="monokai"] body.is-alt-pressed mark.md-perm-highlight:hover:not(pre mark)` with `#fecaca` text and `#f87171` outline for high contrast while keeping code-block previews (`#000000` on `#fca5a5`) untouched.
+
 ## [0.1.4] - 2026-12-29
 
 ### Added

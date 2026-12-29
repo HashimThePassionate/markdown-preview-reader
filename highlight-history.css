@@ -204,6 +204,29 @@ html[data-md-theme] .md-hh-group .md-hh-clear-btn.has-highlights:hover:not(:disa
     color: #ffffff;
 }
 
+/* ==========================================================
+   Monokai Classic Highlight Color Alignment
+   Loaded after themes-only.css in package.json so it cleanly
+   syncs Monokai's selection, prose/inline-code highlights, and
+   code-block highlights to the theme's accent (--pulse-rgb,
+   fallback #a6e22e) with crisp readable #ffffff text.
+   ========================================================== */
+html[data-md-theme="monokai"] {
+    --hl-yellow-bg: rgba(var(--pulse-rgb, 166, 226, 46), 0.28);
+    --hl-yellow-hover: rgba(var(--pulse-rgb, 166, 226, 46), 0.38);
+    --hl-yellow-solid: var(--accent-blue, #a6e22e);
+    --hl-text: #ffffff;
+    --hl-edge: rgba(var(--pulse-rgb, 166, 226, 46), 0.45);
+    --terminal-code-hl-bg: rgba(var(--pulse-rgb, 166, 226, 46), 0.32);
+    --terminal-code-hl-text: #ffffff;
+}
+
+/* Readable Alt+Hover delete preview on Monokai (excludes code blocks, which stay dark-on-#fca5a5) */
+html[data-md-theme="monokai"] body.is-alt-pressed mark.md-perm-highlight:hover:not(pre mark) {
+    color: #fecaca !important;
+    outline-color: #f87171;
+}
+
 /* Narrow VS Code split pane safety */
 @media (max-width: 680px) {
     #md-floating-hud:not(.is-collapsed) {
