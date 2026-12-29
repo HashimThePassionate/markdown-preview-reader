@@ -1,0 +1,222 @@
+/* ==========================================================
+   Additive Highlight Undo/Redo Controls (Zero Changes to Core CSS)
+   Matches White, Night, and All 12 Classic Themes
+   ========================================================== */
+
+/* Keep original preview.js highlight nodes in DOM (no errors),
+   hide them cleanly so the upgraded Undo/Redo group renders with zero flicker */
+#md-floating-hud [data-role="hl-stat"],
+#md-floating-hud [data-action="hl-toggle"],
+#md-floating-hud [data-action="hl-clear"],
+#md-hh-tombstones {
+    display: none !important;
+}
+
+/* Safely accommodate the 2 extra buttons (Undo + Redo) inside expanded HUD */
+#md-floating-hud:not(.is-collapsed) .md-hud-body {
+    max-width: 920px !important;
+}
+
+/* Upgraded Highlight Control Group */
+.md-hh-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.md-hh-count {
+    display: none;
+    font-size: 11px;
+    font-weight: 800;
+    color: #0757b8;
+    background: #dbeafe;
+    border: 1px solid #93c5fd;
+    padding: 1px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
+
+.md-hh-count.is-visible {
+    display: inline-block;
+}
+
+.md-hh-count.is-empty-with-redo {
+    opacity: 0.72;
+}
+
+.md-hh-group .md-hud-btn svg {
+    display: block;
+    pointer-events: none;
+}
+
+/* Auto-Highlight Toggle Button */
+.md-hh-group .md-hh-toggle-btn.is-hl-on {
+    background: #dbeafe;
+    border-color: #0969da;
+    color: #0757b8;
+}
+
+.md-hh-group .md-hh-toggle-btn.is-hl-on:hover:not(:disabled) {
+    background: #0969da;
+    border-color: #0757b8;
+    color: #ffffff;
+}
+
+/* Undo / Redo Buttons (Active when steps exist) */
+.md-hh-group .md-hh-undo-btn.has-hh-steps,
+.md-hh-group .md-hh-redo-btn.has-hh-steps {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #0757b8;
+}
+
+.md-hh-group .md-hh-undo-btn.has-hh-steps:hover:not(:disabled),
+.md-hh-group .md-hh-redo-btn.has-hh-steps:hover:not(:disabled) {
+    background: #0969da;
+    border-color: #0757b8;
+    color: #ffffff;
+    box-shadow: 0 0 0 2px rgba(9, 105, 218, 0.20);
+}
+
+/* Clear All Eraser Button (Retained, 2-click confirm, undoable) */
+.md-hh-group .md-hh-clear-btn.has-highlights {
+    border-color: #93c5fd;
+    color: #0757b8;
+    background: #eff6ff;
+}
+
+.md-hh-group .md-hh-clear-btn.has-highlights:hover:not(:disabled) {
+    background: #ef4444;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+
+.md-hh-group .md-hh-clear-btn.is-confirming {
+    background: #ef4444 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28);
+}
+
+/* Subtle Pulse Feedback When a Highlight Is Restored via Undo / Redo */
+@keyframes md-hh-restore-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(var(--pulse-rgb, 9, 105, 218), 0.55);
+    }
+    45% {
+        box-shadow: 0 0 0 4px rgba(var(--pulse-rgb, 9, 105, 218), 0.28);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(var(--pulse-rgb, 9, 105, 218), 0);
+    }
+}
+
+mark.md-perm-highlight.md-hh-flash {
+    animation: md-hh-restore-pulse 0.85s ease-out;
+}
+
+/* ==========================================================
+   Night Theme Overrides (Balanced Slate — No Harsh Blue Wash)
+   ========================================================== */
+html.md-theme-dark .md-hh-count {
+    background: rgba(203, 213, 225, 0.20);
+    border-color: #6e7681;
+    color: #e6edf3;
+}
+
+html.md-theme-dark .md-hh-group .md-hh-toggle-btn.is-hl-on {
+    background: #cbd5e1;
+    border-color: #cbd5e1;
+    color: #0d1117;
+}
+
+html.md-theme-dark .md-hh-group .md-hh-toggle-btn.is-hl-on:hover:not(:disabled) {
+    background: #e2e8f0;
+    color: #0d1117;
+}
+
+html.md-theme-dark .md-hh-group .md-hh-undo-btn.has-hh-steps,
+html.md-theme-dark .md-hh-group .md-hh-redo-btn.has-hh-steps,
+html.md-theme-dark .md-hh-group .md-hh-clear-btn.has-highlights {
+    background: rgba(148, 163, 184, 0.14);
+    border-color: #484f58;
+    color: #cbd5e1;
+}
+
+html.md-theme-dark .md-hh-group .md-hh-undo-btn.has-hh-steps:hover:not(:disabled),
+html.md-theme-dark .md-hh-group .md-hh-redo-btn.has-hh-steps:hover:not(:disabled) {
+    background: #cbd5e1;
+    border-color: #cbd5e1;
+    color: #0d1117;
+    box-shadow: 0 0 0 2px rgba(203, 213, 225, 0.20);
+}
+
+html.md-theme-dark .md-hh-group .md-hh-clear-btn.has-highlights:hover:not(:disabled) {
+    background: #ef4444;
+    border-color: #dc2626;
+    color: #ffffff;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22);
+}
+
+/* ==========================================================
+   All 12 Additional Classic Themes (Token-Driven)
+   ========================================================== */
+html[data-md-theme] .md-hh-count {
+    background: var(--bg-soft-blue);
+    border-color: var(--accent-border-soft);
+    color: var(--accent-blue);
+}
+
+html[data-md-theme] .md-hh-group .md-hh-toggle-btn.is-hl-on {
+    background: var(--bg-soft-blue);
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+}
+
+html[data-md-theme] .md-hh-group .md-hh-toggle-btn.is-hl-on:hover:not(:disabled) {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: var(--on-accent);
+}
+
+html[data-md-theme] .md-hh-group .md-hh-undo-btn.has-hh-steps,
+html[data-md-theme] .md-hh-group .md-hh-redo-btn.has-hh-steps,
+html[data-md-theme] .md-hh-group .md-hh-clear-btn.has-highlights {
+    background: var(--surface-elevated);
+    border-color: var(--accent-border-soft);
+    color: var(--accent-blue);
+}
+
+html[data-md-theme] .md-hh-group .md-hh-undo-btn.has-hh-steps:hover:not(:disabled),
+html[data-md-theme] .md-hh-group .md-hh-redo-btn.has-hh-steps:hover:not(:disabled) {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: var(--on-accent);
+    box-shadow: 0 0 0 2px rgba(var(--pulse-rgb, 9, 105, 218), 0.22);
+}
+
+html[data-md-theme] .md-hh-group .md-hh-clear-btn.has-highlights:hover:not(:disabled) {
+    background: #ef4444;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+
+/* Narrow VS Code split pane safety */
+@media (max-width: 680px) {
+    #md-floating-hud:not(.is-collapsed) {
+        max-width: calc(100vw - 16px) !important;
+        right: 8px !important;
+    }
+
+    #md-floating-hud:not(.is-collapsed) .md-hud-body {
+        overflow-x: auto !important;
+        scrollbar-width: none;
+    }
+
+    #md-floating-hud:not(.is-collapsed) .md-hud-body::-webkit-scrollbar {
+        display: none;
+    }
+}

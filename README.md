@@ -1,30 +1,31 @@
 # Markdown Preview Reader
 
-[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-v0.1.3-007ACC)](https://marketplace.visualstudio.com/items?itemName=muhammad-hashim.markdown-preview-reader)
+[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-v0.1.4-007ACC)](https://marketplace.visualstudio.com/items?itemName=muhammad-hashim.markdown-preview-reader)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Turn VS Code's built-in Markdown Preview into an interactive study and reading workspace—complete with **Markdown Preview Reader**, **theme-matched persistent text highlights**, **10 switchable document fonts (incl. Poppins)**, **a 14-theme color palette switcher**,**a top reading progress bar**, **a collapsible floating HUD**,  **a searchable Outline drawer**, **inverted dark/light code blocks with line numbers and HCL/Terraform syntax highlighting**, **a hairline nib cursor**, **and a zoomable image lightbox**.
+Turn VS Code's built-in Markdown Preview into an interactive study and reading workspace—complete with **Markdown Preview Reader**, **theme-matched persistent text highlights with step-by-step Undo / Redo**, **10 switchable document fonts (incl. Poppins)**, **a 14-theme color palette switcher**, **a top reading progress bar**, **a collapsible floating HUD**, **a searchable Outline drawer**, **inverted dark/light code blocks with line numbers and HCL/Terraform syntax highlighting**, **a hairline nib cursor**, **and a zoomable image lightbox**.
 
 Everything runs locally inside VS Code's Markdown Preview with **zero external network requests**.
 
 ![Markdown Preview Reader](https://raw.githubusercontent.com/HashimThePassionate/markdown-preview-reader/main/images/demo.gif)
 
-*Click any list item to step cumulatively; progress, theme mode, color palette, font family, and highlights persist locally.*
+*Click any list item to step cumulatively; progress, theme mode, color palette, font family, highlights, and Undo/Redo history persist locally.*
 
 ## Quick Start
 
 1. Open any `.md` file in VS Code.
 2. Launch **Markdown: Open Preview** (`Ctrl+K V` or `Ctrl+Shift+V`).
-3. Click any bullet or numbered item to step through it cumulatively, select text to save a persistent theme-matched highlight, or press `Alt+F` (or click **`Aa`** in the HUD) to switch document fonts live.
+3. Click any bullet or numbered item to step through it cumulatively, select text to save a persistent theme-matched highlight, use **Undo / Redo** (`Alt+Z` / `Alt+Y`) to step through your highlights, or press `Alt+F` (or click **`Aa`** in the HUD) to switch document fonts live.
 
 ## Features
 
 - **Cumulative List Stepper (`ul` and `ol`)**: Click any list item to mark progress cumulatively through that item. Click the currently active item again to clear that list. Progress is saved in `localStorage` per document so you can pick up where you left off.
-- **Theme-Matched Persistent Text Highlighter**: Select any text to automatically highlight and persist it in `localStorage`—styled with a soft blue tint in White Theme and high-contrast slate/silver pills in Night Theme.
+- **Theme-Matched Persistent Text Highlighter with Undo / Redo**: Select any text to automatically highlight and persist it in `localStorage`—styled with a soft blue tint in White Theme, high-contrast slate/silver pills in Night Theme, and matching tokens across all 12 custom palettes.
   - Overlapping or touching selections merge cleanly into a single highlight.
+  - **Step-by-step Undo (`↩`) & Redo (`↪`)**: Step backward and forward through every highlight addition, merge, single removal, or clear-all action via the HUD arrows or `Alt+Z` / `Alt+Y` (`Ctrl+Z` / `Ctrl+Y` outside text inputs). History is deduplicated and persisted per document (up to 120 steps) so it survives reloads, and pre-existing highlights are automatically seeded into the Undo stack.
   - Toggle auto-highlighting ON/OFF with the HUD highlighter button or `Alt+H`.
-  - Hold `Alt` to preview removal (red dashed outline) and `Alt+Click` to remove a single highlight.
-  - Clear all highlights via the 2-click Eraser button in the HUD (3-second confirmation window) or `Alt+Shift+H`.
+  - Hold `Alt` to preview removal (red dashed outline) and `Alt+Click` to remove a single highlight (undoable).
+  - Clear all highlights via the 2-click Eraser button in the HUD (3-second confirmation window) or `Alt+Shift+H` (undoable—`Alt+Z` restores all of them).
 - **10 Switchable Document Fonts (`Aa` / `Alt+F`)**: Switch reading typography live from the floating Font Picker popover (`#md-font-menu`) without reloading VS Code:
   - `System`, `Inter`, `Plus Jakarta Sans`, `DM Sans`, `Source Sans 3`, `Merriweather`, `Lora`, `Nunito`, `JetBrains Mono`, and `Poppins`.
   - Applies cleanly across body text, headings, lists, blockquotes, tables, Outline drawer, toasts, and lightbox captions while keeping inline code and code blocks safely monospace via `--md-code-font` (switching to `JetBrains Mono` aligns both).
@@ -33,7 +34,7 @@ Everything runs locally inside VS Code's Markdown Preview with **zero external n
 - **Floating Collapsible HUD**: Compact bottom-right toolbar displaying:
   - Current scroll percentage and estimated reading time (`0% • 1m`).
   - Active step counter and saved highlight counter.
-  - Controls for **`Aa` Font Switcher (`Alt+F`)**, Auto-Highlight toggle, Clean All Highlights (2-click confirm), White/Night theme toggle (`Alt+D`), Color Theme Palette (`Alt+C`), Outline drawer, Previous/Next heading jump, Reset Active Steps, Scroll to Top, and collapse-to-side toggle (persisted across sessions).
+  - Controls for **`Aa` Font Switcher (`Alt+F`)**, Auto-Highlight toggle, **Undo (`↩`) / Redo (`↪`)**, Clean All Highlights (2-click confirm, undoable), White/Night theme toggle (`Alt+D`), Color Theme Palette (`Alt+C`), Outline drawer, Previous/Next heading jump, Reset Active Steps, Scroll to Top, and collapse-to-side toggle (persisted across sessions).
 - **Manual White / Night & 14-Theme Color Switcher (`Alt+D` / `Alt+C`)**: Instant toggle between White and Night themes (`Alt+D`), quick White/Night cycle (`Alt+Shift+C`), plus 14 curated light and dark palettes (`White`, `Night`, `Sepia`, `Solarized Light`, `Nord Frost`, `Gruvbox Light`, `Rosé Pine Dawn`, `Everforest Light`, `Dracula`, `Solarized Dark`, `Monokai`, `One Dark Pro`, `Tokyo Night`, and `Catppuccin Mocha`) via `Alt+C`, saved in `localStorage` and restored before initial load to avoid flashing.
 - **Slide-Out Outline (Table of Contents) Drawer**: Auto-generated heading outline (`h1`–`h3`) with a live filter search box (auto-reset on reopen), scroll-spy active section highlighting with a left accent indicator, and hoverable `#` anchor links that copy the section hash and scroll smoothly.
 - **Inverted Dark/Light Code Blocks with Line Numbers**:
@@ -58,8 +59,10 @@ Everything runs locally inside VS Code's Markdown Preview with **zero external n
 | `Alt+ArrowDown` | Jump to the next heading section |
 | `Alt+ArrowUp` | Jump to the previous heading section |
 | `Alt+H` | Toggle Auto-Highlight mode ON / OFF |
-| `Alt+Shift+H` | Clear all saved highlights in the current document |
-| `Alt+Click` (on highlight) | Remove that single highlight |
+| `Alt+Z` or `Ctrl+Z` | Undo last highlight step (ignored in text inputs) |
+| `Alt+Y`, `Alt+Shift+Z`, `Ctrl+Y`, or `Ctrl+Shift+Z` | Redo highlight step (ignored in text inputs) |
+| `Alt+Shift+H` | Clear all saved highlights in the current document (undoable via `Alt+Z`) |
+| `Alt+Click` (on highlight) | Remove that single highlight (undoable via `Alt+Z`) |
 | `Esc` | Close lightbox / close Font or Color picker / close Outline drawer / cancel clear confirmation / reset active list steps (highlights stay safe) |
 | `+` / `-` (Lightbox open) | Zoom image in / out |
 | `0` (Lightbox open) | Reset image zoom and pan to fit screen |
@@ -75,7 +78,7 @@ Everything runs locally inside VS Code's Markdown Preview with **zero external n
 ## Notes & Known Limitations
 
 * **Preview Theme & Code Blocks**: `style.css` and `themes-only.css` pair with `preview.js` and `theme-switcher.js` to apply contrast surfaces, 14 color palettes, and built-in line numbers on fenced code blocks so code stays legible across modes.
-* **Local Persistence Scope**: Step progress, highlights, HUD collapse state, auto-highlight toggle, selected font family, color palette, and theme preference are stored in the Markdown Preview webview's `localStorage`. Steps and highlights are keyed by a hash of the preview path, document title, and first heading (`h1`/`h2`), so renaming the document title or first heading can create a separate storage key.
+* **Local Persistence Scope**: Step progress, highlights, Undo/Redo history (`md-highlights-history-v1:<hash>`), HUD collapse state, auto-highlight toggle, selected font family, color palette, and theme preference are stored in the Markdown Preview webview's `localStorage`. Steps and highlights are keyed by a hash of the preview path, document title, and first heading (`h1`/`h2`), so renaming the document title or first heading can create a separate storage key.
 * **No Built-In Telemetry**: This extension makes zero external requests and never leaves your local VS Code environment.
 * **Inline Code vs. Highlighter**: Double-clicking inline `` `code` `` copies it cleanly without unintentionally highlighting it.
 

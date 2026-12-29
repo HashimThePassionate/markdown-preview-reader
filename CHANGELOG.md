@@ -2,6 +2,22 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.4] - 2026-12-29
+
+### Added
+- **Highlight Undo / Redo Engine** powered by new additive `highlight-history.js` and `highlight-history.css` modules (zero changes to `preview.js`, `style.css`, `theme-switcher.js`, or `themes-only.css`).
+- Dedicated **Undo (`↩`)** and **Redo (`↪`)** arrow buttons inside the floating HUD between the Highlighter toggle and the Clear All Eraser button, with live tooltips previewing the next/previous step.
+- Step-by-step history tracking for every highlight addition, overlap merge, single removal (`Alt+Click`), and Clear All / Reset All action (`Alt+Shift+H` or 2-click Eraser).
+- Keyboard shortcuts: **`Alt+Z`** / **`Ctrl+Z`** for Undo and **`Alt+Y`**, **`Alt+Shift+Z`**, **`Ctrl+Y`**, or **`Ctrl+Shift+Z`** for Redo (safely ignored while typing inside the TOC search box or any input field).
+- Deduplicated per-document persisted history stored under `md-highlights-history-v1:<hash>` (up to 120 steps with quota guard), keeping `md-highlights-v1:<hash>` 100% compatible.
+- Automatic history seeding for pre-existing highlights (ordered by ID timestamp) so older saved highlights can be undone/redone one by one.
+- Theme-matched styling across White, Night (balanced slate), and all 12 custom palettes, plus subtle pulse feedback (`md-hh-flash`) when a highlight is restored.
+
+### Changed
+- Registered `./highlight-history.js` (`markdown.previewScripts`) and `./highlight-history.css` (`markdown.previewStyles`) in `package.json`, and updated the extension version to `0.1.4`.
+- Expanded `#md-floating-hud:not(.is-collapsed) .md-hud-body` `max-width` to `920px` (with horizontal scroll safety below `680px`) to cleanly accommodate the Undo and Redo controls.
+- Updated `README.md` with Highlight Undo / Redo documentation, HUD controls, and keyboard shortcuts.
+
 ## [0.1.3] - 2026-12-28
 
 ### Added
