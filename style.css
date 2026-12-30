@@ -425,12 +425,13 @@ html.md-theme-switching *::after {
 }
 
 /* ==========================================================
-   Floating Reading HUD (Bottom-Right Collapsible Toolbar)
+   Floating Reading HUD (Top-Right Collapsible Toolbar)
    ========================================================== */
 #md-floating-hud {
     position: fixed !important;
+    top: 14px !important;
     right: 16px !important;
-    bottom: 16px !important;
+    bottom: auto !important;
     z-index: 2147483641 !important;
     display: flex !important;
     align-items: center !important;
@@ -1007,7 +1008,7 @@ html.md-theme-dark .md-hud-btn.has-highlights:hover:not(:disabled) {
 #md-toast {
     position: fixed;
     left: 50%;
-    bottom: 64px;
+    bottom: 22px;
     transform: translate(-50%, 10px);
     z-index: 2147483646;
     background: var(--toast-bg);
@@ -1097,7 +1098,7 @@ body,
     min-height: 100vh !important;
     margin: 0 !important;
     /* 26px outer margin + 36px inner padding = 62px side space (black in Night Theme) */
-    padding: 28px 62px 76px 62px !important;
+    padding: 68px 62px 48px 62px !important;
     box-sizing: border-box !important;
     border: none !important;
     box-shadow: none !important;
@@ -1118,7 +1119,7 @@ body .markdown-body {
     body,
     .markdown-body,
     .vscode-body {
-        padding: 24px 28px 72px 28px !important;
+        padding: 66px 28px 44px 28px !important;
     }
 
     body .markdown-body {
@@ -1234,7 +1235,7 @@ h6 {
     margin-top: 1.75em;
     margin-bottom: 0.55em;
     position: relative;
-    scroll-margin-top: 18px;
+    scroll-margin-top: 66px;
     transform: none !important;
     transition: color 0.2s ease, border-color 0.2s ease;
 }
@@ -2687,10 +2688,11 @@ body summary, body figcaption, .toc, .toc a,
 
 #md-font-menu {
     position: fixed;
+    top: 64px !important;
     right: 16px;
-    bottom: 62px;
+    bottom: auto !important;
     width: min(296px, calc(100vw - 24px));
-    max-height: min(460px, calc(100vh - 88px));
+    max-height: min(460px, calc(100vh - 80px)) !important;
     z-index: 2147483644;
     display: flex;
     flex-direction: column;
@@ -2704,7 +2706,7 @@ body summary, body figcaption, .toc, .toc a,
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(-8px) scale(0.98);
     transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.16s ease;
     user-select: none;
     box-sizing: border-box;
@@ -2721,6 +2723,18 @@ body summary, body figcaption, .toc, .toc a,
     visibility: visible;
     pointer-events: auto;
     transform: translateY(0) scale(1);
+}
+
+/* Anchor Theme Picker below the top HUD (overrides themes-only.css & inline style.bottom) */
+#md-theme-menu {
+    top: 64px !important;
+    bottom: auto !important;
+    max-height: min(500px, calc(100vh - 80px)) !important;
+    transform: translateY(-8px) scale(0.98) !important;
+}
+
+#md-theme-menu.is-open {
+    transform: translateY(0) scale(1) !important;
 }
 
 .md-font-header {

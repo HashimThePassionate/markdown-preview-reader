@@ -1162,12 +1162,12 @@ html[data-md-theme="monokai"] {
     --bg-code-pill-hover: #45443a;
     --text-main: #f8f8f2;
     --text-muted: #b2ae99;
-    --accent-blue: #66d9ef;
-    --accent-blue-hover: #9be7f5;
+    --accent-blue: #f92672;
+    --accent-blue-hover: #ff6199;
     --accent-deep: #e6db74;
     --accent-border-soft: #5e6a63;
     --on-accent: #1d1e19;
-    --pulse-rgb: 102, 217, 239;
+    --pulse-rgb: 249, 38, 114;
 
     --tip-green: #a6e22e;
     --tip-green-deep: #c2f25e;
@@ -1227,7 +1227,7 @@ html[data-md-theme="monokai"] {
     --hl-edge: rgba(102, 217, 239, 0.45);
 
     --ul-bullet-color: #8e8a77;
-    --ul-bullet-hover: #66d9ef;
+    --ul-bullet-hover: #f92672;
     --ul-line-color: #45443a;
     --ul-sub-bullet-color: #a8a48f;
     --nib-cursor-inactive: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='3' cy='3' r='1.85' fill='%23191a15' opacity='0.95'/%3E%3Cpath d='M4.5,4.5 L15.8,8.8 L21.0,15.8 L15.8,21.0 L8.8,15.8 Z' fill='none' stroke='%23191a15' stroke-width='3.1' stroke-linejoin='round' stroke-linecap='round' opacity='0.95'/%3E%3Cpath d='M15.8,21.0 L21.0,15.8 L23.9,18.7 L18.7,23.9 Z' fill='none' stroke='%23191a15' stroke-width='3.1' stroke-linejoin='round' stroke-linecap='round' opacity='0.95'/%3E%3Ccircle cx='3' cy='3' r='1.1' fill='%2366d9ef'/%3E%3Cpath d='M4.5,4.5 L15.8,8.8 L21.0,15.8 L15.8,21.0 L8.8,15.8 Z' fill='%2336372d' stroke='%2366d9ef' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M15.8,21.0 L21.0,15.8 L23.9,18.7 L18.7,23.9 Z' fill='%23a6e22e' stroke='%2366d9ef' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cline x1='4.9' y1='4.9' x2='11.9' y2='11.9' stroke='%23ffffff' stroke-width='1.1' stroke-linecap='round'/%3E%3Ccircle cx='12.8' cy='12.8' r='1.5' fill='%2336372d' stroke='%23ffffff' stroke-width='1.1'/%3E%3C/svg%3E") 3 3, auto;
@@ -1238,7 +1238,7 @@ html[data-md-theme="monokai"] {
     --step-circle-bg: #22231e;
     --step-circle-border: #a6e22e;
     --step-circle-text: #f8f8f2;
-    --step-active-color: #66d9ef;
+    --step-active-color: #f92672;
 
     --heading-color: #ffffff;
     --h1-border: #75715e;
@@ -1279,8 +1279,8 @@ html[data-md-theme="monokai"] {
     --toast-shadow: 0 10px 26px rgba(0, 0, 0, 0.58);
 
     --hr-line-core: #75715e;
-    --hr-line-hover: #a6e22e;
-    --hr-node-border: #66d9ef;
+    --hr-line-hover: #f92672;
+    --hr-node-border: #f92672;
     --hr-node-bg: #272822;
     --hr-cutout: var(--bg-page);
 
@@ -1796,6 +1796,92 @@ html[data-md-theme][data-md-theme-tone="dark"] body.is-alt-pressed mark.md-perm-
 html[data-md-theme] th {
     color: var(--table-header-text, #ffffff) !important;
     border-right: 1px solid var(--table-header-divider, rgba(255, 255, 255, 0.22)) !important;
+}
+
+/* Monokai headings: normal = white, active section on scroll / hover = lime (#a6e22e) */
+html[data-md-theme="monokai"] h1,
+html[data-md-theme="monokai"] h2,
+html[data-md-theme="monokai"] h3,
+html[data-md-theme="monokai"] h4,
+html[data-md-theme="monokai"] h5,
+html[data-md-theme="monokai"] h6 {
+    color: var(--heading-color);
+    transition: color 0.16s ease, border-bottom-color 0.16s ease;
+}
+
+html[data-md-theme="monokai"] h1:hover,
+html[data-md-theme="monokai"] h1.is-current-section,
+html[data-md-theme="monokai"] h2:hover,
+html[data-md-theme="monokai"] h2.is-current-section,
+html[data-md-theme="monokai"] h3:hover,
+html[data-md-theme="monokai"] h3.is-current-section,
+html[data-md-theme="monokai"] h4:hover,
+html[data-md-theme="monokai"] h4.is-current-section,
+html[data-md-theme="monokai"] h5:hover,
+html[data-md-theme="monokai"] h5.is-current-section,
+html[data-md-theme="monokai"] h6:hover,
+html[data-md-theme="monokai"] h6.is-current-section {
+    color: #a6e22e !important;
+    border-bottom-color: #a6e22e !important;
+}
+
+/* Optional: anchor (#) aur left bar bhi lime ke sath sync */
+html[data-md-theme="monokai"] h1.is-current-section .header-anchor,
+html[data-md-theme="monokai"] h2.is-current-section .header-anchor,
+html[data-md-theme="monokai"] h3.is-current-section .header-anchor {
+    color: #a6e22e !important;
+}
+
+html[data-md-theme="monokai"] .md-hud-btn,
+html[data-md-theme="monokai"] .md-hud-btn:hover:not(:disabled),
+html[data-md-theme="monokai"] .md-hud-btn.is-active,
+html[data-md-theme="monokai"] .md-hud-btn[aria-pressed="true"] {
+    --accent-blue: #f92672;
+    --accent-blue-hover: #ff6199;
+    border-color: rgba(249, 38, 114, 0.55) !important;
+}
+
+html[data-md-theme="monokai"] .md-hud-btn:hover:not(:disabled),
+html[data-md-theme="monokai"] .md-hud-btn.is-active {
+    background: rgba(249, 38, 114, 0.18) !important;
+    color: #ff6199 !important;
+    box-shadow: 0 0 0 2px rgba(249, 38, 114, 0.22) !important;
+}
+
+/* Monokai selection & permanent highlight — clean translucent look */
+html[data-md-theme="monokai"] ::selection,
+html[data-md-theme="monokai"] *::selection {
+    background: rgba(230, 219, 116, 0.32) !important;
+    color: #f8f8f2 !important;
+}
+
+html[data-md-theme="monokai"] mark.md-perm-highlight {
+    background-color: rgba(230, 219, 116, 0.82) !important;
+    color: #1d1e19 !important;
+    border-radius: 3px;
+    padding: 0 2px;
+}
+
+html[data-md-theme="monokai"] mark.md-perm-highlight code:not(pre code),
+html[data-md-theme="monokai"] code:not(pre code) mark.md-perm-highlight,
+html[data-md-theme="monokai"] code:not(pre code)::selection,
+html[data-md-theme="monokai"] code:not(pre code) *::selection {
+    background-color: rgba(241, 232, 139, 0.92) !important;
+    color: #1d1e19 !important;
+    border-color: rgba(29, 30, 25, 0.18) !important;
+}
+
+html[data-md-theme="monokai"] pre mark.md-perm-highlight,
+html[data-md-theme="monokai"] pre mark.md-perm-highlight * {
+    background-color: rgba(249, 38, 114, 0.28) !important;
+    color: inherit !important;
+    border-radius: 2px;
+}
+
+html[data-md-theme="monokai"] pre ::selection,
+html[data-md-theme="monokai"] pre *::selection {
+    background-color: rgba(249, 38, 114, 0.36) !important;
+    color: #ffffff !important;
 }
 
 /* Step & list active text uses theme --on-accent */

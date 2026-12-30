@@ -1,9 +1,9 @@
 # Markdown Preview Reader
 
-[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-v0.1.5-007ACC)](https://marketplace.visualstudio.com/items?itemName=muhammad-hashim.markdown-preview-reader)
+[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-v0.1.6-007ACC)](https://marketplace.visualstudio.com/items?itemName=muhammad-hashim.markdown-preview-reader)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Turn VS Code's built-in Markdown Preview into an interactive study and reading workspace—complete with **Markdown Preview Reader**, **theme-matched persistent text highlights with step-by-step Undo / Redo**, **10 switchable document fonts (incl. Poppins)**, **a 14-theme color palette switcher**, **a top reading progress bar**, **a collapsible floating HUD**, **a searchable Outline drawer**, **inverted dark/light code blocks with line numbers and HCL/Terraform syntax highlighting**, **a hairline nib cursor**, **and a zoomable image lightbox**.
+Turn VS Code's built-in Markdown Preview into an interactive study and reading workspace—complete with **Markdown Preview Reader**, **theme-matched persistent text highlights with step-by-step Undo / Redo**, **10 switchable document fonts (incl. Poppins)**, **a 14-theme color palette switcher**, **a top reading progress bar**, **a collapsible top-right floating HUD**, **a searchable Outline drawer**, **inverted dark/light code blocks with line numbers and HCL/Terraform syntax highlighting**, **a hairline nib cursor**, **and a zoomable image lightbox**.
 
 Everything runs locally inside VS Code's Markdown Preview with **zero external network requests**.
 
@@ -26,15 +26,15 @@ Everything runs locally inside VS Code's Markdown Preview with **zero external n
   - Toggle auto-highlighting ON/OFF with the HUD highlighter button or `Alt+H`.
   - Hold `Alt` to preview removal (red dashed outline) and `Alt+Click` to remove a single highlight (undoable).
   - Clear all highlights via the 2-click Eraser button in the HUD (3-second confirmation window) or `Alt+Shift+H` (undoable—`Alt+Z` restores all of them).
-- **10 Switchable Document Fonts (`Aa` / `Alt+F`)**: Switch reading typography live from the floating Font Picker popover (`#md-font-menu`) without reloading VS Code:
+- **10 Switchable Document Fonts (`Aa` / `Alt+F`)**: Switch reading typography live from the slide-down Font Picker popover (`#md-font-menu`) below the top HUD without reloading VS Code:
   - `System`, `Inter`, `Plus Jakarta Sans`, `DM Sans`, `Source Sans 3`, `Merriweather`, `Lora`, `Nunito`, `JetBrains Mono`, and `Poppins`.
   - Applies cleanly across body text, headings, lists, blockquotes, tables, Outline drawer, toasts, and lightbox captions while keeping inline code and code blocks safely monospace via `--md-code-font` (switching to `JetBrains Mono` aligns both).
   - Also configurable via `mdPreviewPlus.fontFamily` in VS Code settings.
 - **Top Reading Progress Bar**: Fixed gradient progress bar at the top of the preview showing scroll progress and estimated reading time (~200 words/min). Click anywhere on the bar to jump to that position, or double-click to scroll back to the top.
-- **Floating Collapsible HUD**: Compact bottom-right toolbar displaying:
+- **Floating Collapsible HUD (Top-Right)**: Compact top-right toolbar (collapsing to the top-right edge) displaying:
   - Current scroll percentage and estimated reading time (`0% • 1m`).
   - Active step counter and saved highlight counter.
-  - Controls for **`Aa` Font Switcher (`Alt+F`)**, Auto-Highlight toggle, **Undo (`↩`) / Redo (`↪`)**, Clean All Highlights (2-click confirm, undoable), White/Night theme toggle (`Alt+D`), Color Theme Palette (`Alt+C`), Outline drawer, Previous/Next heading jump, Reset Active Steps, Scroll to Top, and collapse-to-side toggle (persisted across sessions).
+  - Controls for **`Aa` Font Switcher (`Alt+F`)**, Auto-Highlight toggle, **Undo (`↩`) / Redo (`↪`)**, Clean All Highlights (2-click confirm, undoable), White/Night theme toggle (`Alt+D`), Color Theme Palette (`Alt+C`, opening below the HUD), Outline drawer, Previous/Next heading jump, Reset Active Steps, Scroll to Top, and collapse-to-side toggle (persisted across sessions).
 - **Manual White / Night & 14-Theme Color Switcher (`Alt+D` / `Alt+C`)**: Instant toggle between White and Night themes (`Alt+D`), quick White/Night cycle (`Alt+Shift+C`), plus 14 curated light and dark palettes (`White`, `Night`, `Sepia`, `Solarized Light`, `Nord Frost`, `Gruvbox Light`, `Rosé Pine Dawn`, `Everforest Light`, `Dracula`, `Solarized Dark`, `Monokai`, `One Dark Pro`, `Tokyo Night`, and `Catppuccin Mocha`) via `Alt+C`, saved in `localStorage` and restored before initial load to avoid flashing.
 - **Slide-Out Outline (Table of Contents) Drawer**: Auto-generated heading outline (`h1`–`h3`) with a live filter search box (auto-reset on reopen), scroll-spy active section highlighting with a left accent indicator, and hoverable `#` anchor links that copy the section hash and scroll smoothly.
 - **Inverted Dark/Light Code Blocks with Line Numbers**:

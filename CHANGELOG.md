@@ -2,6 +2,17 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.6] - 2026-12-30
+
+### Changed
+- **Monokai Classic Heading & Accent Polish** in `themes-only.css`:
+  - Removed forced white lock on Monokai active/hover headings and added smooth transitions so `h1`–`h6` shift dynamically on scroll/hover to lime (`#a6e22e`) with `#a6e22e` bottom borders and synced `.header-anchor` accents.
+  - Added a shared `--heading-active-color` fallback (`var(--accent-blue)`) for `.is-current-section` headings across custom themes.
+- **Monokai Selection & Highlight Contrast**:
+  - Updated drag selection (`::selection`) to a translucent amber tint (`rgba(230, 219, 116, 0.32)`) with `#f8f8f2` text.
+  - Styled permanent paragraph highlights (`mark.md-perm-highlight`) with a soft yellow wash (`rgba(230, 219, 116, 0.82)`) and `#1d1e19` text, plus seamless inline `` `code` `` pill tints (`rgba(241, 232, 139, 0.92)`).
+  - Preserved code-block (`pre`) syntax highlighting with translucent Monokai pink highlights (`rgba(249, 38, 114, 0.28)`) and selections (`rgba(249, 38, 114, 0.36)`).
+
 ## [0.1.5] - 2026-12-29
 
 ### Changed
