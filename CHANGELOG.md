@@ -2,6 +2,16 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.7] - 2026-12-30
+
+### Changed
+- **Monokai Classic Outline (TOC) & HUD Accent Polish** in `themes-only.css`:
+  - Kept default/unselected Outline drawer headings crisp white (`#f8f8f2`, with `#d6d5cc` for `h3` sub-headings) for clean contrast.
+  - Highlighted hovered and automatically selected/active Outline headings (`.is-active`, `.active`, `[aria-current="true"]`) in Monokai lime green (`#a6e22e`) with a matching left border and subtle green tint (`rgba(166, 226, 46, 0.14)`).
+  - Aligned Outline search focus border, close/action button hover states, and custom scrollbar thumb hover to `#a6e22e`.
+  - Updated Monokai HUD toggle buttons and highlight count badge to use `#a6e22e` lime green accents consistently.
+- Updated extension version to `0.1.7` in `package.json` and `README.md`.
+
 ## [0.1.6] - 2026-12-30
 
 ### Changed

@@ -1832,22 +1832,6 @@ html[data-md-theme="monokai"] h3.is-current-section .header-anchor {
     color: #a6e22e !important;
 }
 
-html[data-md-theme="monokai"] .md-hud-btn,
-html[data-md-theme="monokai"] .md-hud-btn:hover:not(:disabled),
-html[data-md-theme="monokai"] .md-hud-btn.is-active,
-html[data-md-theme="monokai"] .md-hud-btn[aria-pressed="true"] {
-    --accent-blue: #f92672;
-    --accent-blue-hover: #ff6199;
-    border-color: rgba(249, 38, 114, 0.55) !important;
-}
-
-html[data-md-theme="monokai"] .md-hud-btn:hover:not(:disabled),
-html[data-md-theme="monokai"] .md-hud-btn.is-active {
-    background: rgba(249, 38, 114, 0.18) !important;
-    color: #ff6199 !important;
-    box-shadow: 0 0 0 2px rgba(249, 38, 114, 0.22) !important;
-}
-
 /* Monokai selection & permanent highlight — clean translucent look */
 html[data-md-theme="monokai"] ::selection,
 html[data-md-theme="monokai"] *::selection {
@@ -2337,4 +2321,90 @@ html.md-theme-dark .md-theme-option.is-active {
 
 html.md-theme-dark .md-theme-check {
     color: #e6edf3;
+}
+
+/* ==========================================================
+   Monokai Classic: HUD Toggle Buttons & Outline (TOC) -> #a6e22e
+   ========================================================== */
+html[data-md-theme="monokai"] .md-hud-btn,
+html[data-md-theme="monokai"] .md-hud-btn:hover:not(:disabled),
+html[data-md-theme="monokai"] .md-hud-btn.is-active,
+html[data-md-theme="monokai"] .md-hud-btn[aria-pressed="true"],
+html[data-md-theme="monokai"] .md-hud-btn.is-hl-on,
+html[data-md-theme="monokai"] .md-hud-btn.has-highlights,
+html[data-md-theme="monokai"] .md-hud-btn.has-custom-theme,
+html[data-md-theme="monokai"] .md-hud-btn.is-theme-menu-open,
+html[data-md-theme="monokai"] .md-hud-btn[data-action="theme-toggle"] {
+    --accent-blue: #a6e22e;
+    --accent-blue-hover: #c2f25e;
+    --accent-border-soft: rgba(166, 226, 46, 0.55);
+    --pulse-rgb: 166, 226, 46;
+}
+
+html[data-md-theme="monokai"] .md-hud-btn:hover:not(:disabled),
+html[data-md-theme="monokai"] .md-hud-btn.is-active,
+html[data-md-theme="monokai"] .md-hud-btn[aria-pressed="true"],
+html[data-md-theme="monokai"] .md-hud-btn.is-hl-on,
+html[data-md-theme="monokai"] .md-hud-btn.has-custom-theme,
+html[data-md-theme="monokai"] .md-hud-btn.is-theme-menu-open,
+html[data-md-theme="monokai"] .md-hud-btn[data-action="theme-toggle"] {
+    background: rgba(166, 226, 46, 0.16) !important;
+    border-color: #a6e22e !important;
+    color: #a6e22e !important;
+    box-shadow: 0 0 0 2px rgba(166, 226, 46, 0.22) !important;
+}
+
+html[data-md-theme="monokai"] .md-hud-hl-count {
+    background: rgba(166, 226, 46, 0.16) !important;
+    border-color: rgba(166, 226, 46, 0.55) !important;
+    color: #a6e22e !important;
+}
+
+/* Outline / Table of Contents drawer — default white, hover & selected active green (#a6e22e) */
+html[data-md-theme="monokai"] #md-toc-drawer,
+html[data-md-theme="monokai"] #md-toc-drawer *,
+html[data-md-theme="monokai"] .toc,
+html[data-md-theme="monokai"] .md-toc-drawer {
+    --accent-blue: #a6e22e;
+    --accent-blue-hover: #c2f25e;
+    --accent-border-soft: rgba(166, 226, 46, 0.45);
+    --toc-link: #f8f8f2;
+    --toc-link-h3: #d6d5cc;
+    --toc-summary-hover: rgba(166, 226, 46, 0.14);
+}
+
+/* Default / unselected TOC links remain crisp white */
+html[data-md-theme="monokai"] #md-toc-drawer a,
+html[data-md-theme="monokai"] #md-toc-drawer .toc-link,
+html[data-md-theme="monokai"] .toc a {
+    color: #f8f8f2;
+    transition: color 0.14s ease, background-color 0.14s ease, border-left-color 0.14s ease;
+}
+
+/* Hover & automatically selected/active heading turn Monokai lime green (#a6e22e) */
+html[data-md-theme="monokai"] #md-toc-drawer a:hover,
+html[data-md-theme="monokai"] #md-toc-drawer .toc-link:hover,
+html[data-md-theme="monokai"] #md-toc-drawer .is-active,
+html[data-md-theme="monokai"] #md-toc-drawer .active,
+html[data-md-theme="monokai"] #md-toc-drawer [aria-current="true"],
+html[data-md-theme="monokai"] #md-toc-drawer li.is-active > a,
+html[data-md-theme="monokai"] #md-toc-drawer li.active > a,
+html[data-md-theme="monokai"] .toc a:hover,
+html[data-md-theme="monokai"] .toc .is-active,
+html[data-md-theme="monokai"] .toc .active {
+    color: #a6e22e !important;
+    background: rgba(166, 226, 46, 0.14) !important;
+    border-left-color: #a6e22e !important;
+}
+
+html[data-md-theme="monokai"] #md-toc-drawer input:focus,
+html[data-md-theme="monokai"] #md-toc-drawer .md-toc-close:hover,
+html[data-md-theme="monokai"] #md-toc-drawer button:hover {
+    border-color: #a6e22e !important;
+    color: #a6e22e !important;
+}
+
+html[data-md-theme="monokai"] #md-toc-drawer::-webkit-scrollbar-thumb:hover,
+html[data-md-theme="monokai"] #md-toc-drawer *::-webkit-scrollbar-thumb:hover {
+    background-color: #a6e22e !important;
 }
