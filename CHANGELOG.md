@@ -2,6 +2,11 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.8] - 2026-12-30
+
+### Changed
+- Updated extension version to `0.1.8` in `package.json` and refreshed the Marketplace description (covering cumulative list stepping, theme-matched highlights, 10 switchable fonts including Poppins, reading progress bar, floating HUD, outline drawer, inverted code blocks with line numbers & HCL/Terraform highlighting, nib cursor, image lightbox, VS Code Settings sync, clean PDF printing, and Command Palette actions).
+
 ## [0.1.7] - 2026-12-30
 
 ### Changed

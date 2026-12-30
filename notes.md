@@ -73,6 +73,39 @@ $$x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$$
 
 $$A = \begin{pmatrix} a & b \\ c & d \end{pmatrix}$$
 
+## Diagram
+
+```mermaid
+flowchart TD
+    Dev([Developer Git Push])
+
+    subgraph CI[CI Pipeline - GitHub Actions]
+        Lint[Format & tflint]
+        Sec[Checkov & Trivy]
+        Gate{All Checks Pass?}
+        Build(Build Docker Image)
+        Notify((Slack Alert))
+        Lint --> Gate
+        Sec --> Gate
+        Gate -->|Yes| Build
+        Gate -.->|No| Notify
+    end
+
+    subgraph K8S[Kubernetes Cluster]
+        GW[Istio Gateway API]
+        Svc[App Pods x3]
+        DB[(PostgreSQL DB)]
+        Metrics[(Prometheus)]
+        GW --> Svc
+        Svc --> DB
+        Svc -.->|Scrape| Metrics
+    end
+
+    Dev --> Lint
+    Dev --> Sec
+    Build ==>|Deploy| GW
+```
+
 ## 7. Conclusion
 
 This document serves as a reusable reference showing how **Markdown** combines readable prose with structured technical elements. Whether you are writing a *GitHub README*, *architecture notes*, *runbooks*, or *technical articles*, clean Markdown keeps documentation portable and easy to maintain.

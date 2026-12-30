@@ -1,9 +1,9 @@
 # Markdown Preview Reader
 
-[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-v0.1.7-007ACC)](https://marketplace.visualstudio.com/items?itemName=muhammad-hashim.markdown-preview-reader)
+[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-v0.1.8-007ACC)](https://marketplace.visualstudio.com/items?itemName=muhammad-hashim.markdown-preview-reader)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Turn VS Code's built-in Markdown Preview into an interactive study and reading workspace—complete with **Markdown Preview Reader**, **theme-matched persistent text highlights with step-by-step Undo / Redo**, **10 switchable document fonts (incl. Poppins)**, **a 14-theme color palette switcher**, **a top reading progress bar**, **a collapsible top-right floating HUD**, **a searchable Outline drawer**, **inverted dark/light code blocks with line numbers and HCL/Terraform syntax highlighting**, **a hairline nib cursor**, **and a zoomable image lightbox**.
+Turn VS Code's built-in Markdown Preview into an interactive study and reading workspace—complete with **Markdown Preview Reader**, **theme-matched persistent text highlights with step-by-step Undo / Redo**, **10 switchable document fonts (incl. Poppins)**, **a 14-theme color palette switcher**, **a top reading progress bar**, **a collapsible top-right floating HUD**, **a searchable Outline drawer**, **inverted dark/light code blocks with line numbers and HCL/Terraform syntax highlighting**, **a hairline nib cursor**, **a zoomable image lightbox**, **VS Code Settings sync**, **clean PDF printing**, **and Command Palette actions**.
 
 Everything runs locally inside VS Code's Markdown Preview with **zero external network requests**.
 
@@ -45,6 +45,9 @@ Everything runs locally inside VS Code's Markdown Preview with **zero external n
   - Double-click any inline `` `code` `` pill to copy it cleanly without triggering the list stepper or auto-highlighter.
 - **Theme-Matched Hairline Nib Cursor**: Custom `32x32` hairline nib cursor (blue in White Theme, slate/white in Night Theme) with an active accent ring on tracked lists, saved highlights, and the current section heading.
 - **Image Lightbox with Zoom & Pan**: Click any image in the preview to open it in a modal dialog. Zoom between `50%` and `500%` using the toolbar buttons, mouse wheel (or `Ctrl`+wheel), double-click, or `+` / `-` keys. Drag to pan when zoomed in, press `0` to fit to screen, and press `Esc` or click the backdrop to close.
+- **VS Code Settings Sync, Clean PDF Printing & Command Palette Actions**:
+  - Syncs `mdPreviewPlus.autoHighlight`, `mdPreviewPlus.showHud`, `mdPreviewPlus.showProgressBar`, `mdPreviewPlus.codeBlockLineNumbers`, and `mdPreviewPlus.fontFamily` from VS Code settings.
+  - Includes Command Palette actions (`Toggle Theme`, `Cycle Theme`, `Export Highlights`, `Reset Stepper`, `Print / Export Clean PDF`, and `Open Extension Settings`) with preview-focused keybindings (`Ctrl+Alt+D`, `Ctrl+Alt+E`, `Ctrl+Alt+R`, `Ctrl+Alt+P` / `Cmd+Alt+*` on macOS).
 - **Clean Readability Styling**: Vertical dot connectors for unordered lists, numbered circular timeline markers for ordered lists, styled note/tip blockquotes (consecutive blockquotes or `.tip`), responsive table styling using CSS `:has()`, and narrow-screen layout adjustments below `560px`.
 
 ## Keyboard Shortcuts
@@ -63,6 +66,10 @@ Everything runs locally inside VS Code's Markdown Preview with **zero external n
 | `Alt+Y`, `Alt+Shift+Z`, `Ctrl+Y`, or `Ctrl+Shift+Z` | Redo highlight step (ignored in text inputs) |
 | `Alt+Shift+H` | Clear all saved highlights in the current document (undoable via `Alt+Z`) |
 | `Alt+Click` (on highlight) | Remove that single highlight (undoable via `Alt+Z`) |
+| `Ctrl+Alt+D` / `Cmd+Alt+D` | Command Palette: Toggle Theme (Light / Dark) |
+| `Ctrl+Alt+E` / `Cmd+Alt+E` | Command Palette: Export Highlights (Markdown) |
+| `Ctrl+Alt+R` / `Cmd+Alt+R` | Command Palette: Reset Stepper |
+| `Ctrl+Alt+P` / `Cmd+Alt+P` | Command Palette: Print / Export Clean PDF |
 | `Esc` | Close lightbox / close Font or Color picker / close Outline drawer / cancel clear confirmation / reset active list steps (highlights stay safe) |
 | `+` / `-` (Lightbox open) | Zoom image in / out |
 | `0` (Lightbox open) | Reset image zoom and pan to fit screen |

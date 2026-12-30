@@ -1,11 +1,12 @@
 {
   "name": "markdown-preview-reader",
   "displayName": "Markdown Preview Enhanced: Reader & Highlighter",
-  "description": "Interactive VS Code Markdown Preview with cumulative list stepping, theme-matched highlights, 10 switchable fonts (incl. Poppins), reading progress bar, floating HUD, outline drawer, inverted code blocks with line numbers & HCL/Terraform highlighting, nib cursor, and image lightbox.",
-  "version": "0.1.7",
+  "description": "Interactive VS Code Markdown Preview with cumulative list stepping, theme-matched highlights, 10 switchable fonts (incl. Poppins), reading progress bar, floating HUD, outline drawer, inverted code blocks with line numbers & HCL/Terraform highlighting, nib cursor, image lightbox, VS Code Settings sync, clean PDF printing, and Command Palette actions.",
+  "version": "0.1.8",
   "publisher": "muhammad-hashim",
   "license": "MIT",
   "icon": "images/icon.png",
+  "main": "./extension.js",
   "author": {
     "name": "Muhammad Hashim",
     "url": "https://github.com/HashimThePassionate"
@@ -60,21 +61,92 @@
     "code blocks",
     "line numbers",
     "image lightbox",
-    "image zoom"
+    "image zoom",
+    "print",
+    "pdf export"
   ],
   "engines": {
     "vscode": "^1.85.0"
   },
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
   "contributes": {
+    "markdown.markdownItPlugins": true,
     "markdown.previewScripts": [
+      "./extension.js",
+      "./highlight-history.js",
       "./preview.js",
-      "./theme-switcher.js",
-      "./highlight-history.js"
+      "./reading-controls.js",
+      "./settings-print-commands.js",
+      "./study-tools.js",
+      "./theme-switcher.js"
     ],
     "markdown.previewStyles": [
       "./style.css",
-      "./themes-only.css",
-      "./highlight-history.css"
+      "./highlight-history.css",
+      "./reading-controls.css",
+      "./settings-print-commands.css",
+      "./study-tools.css",
+      "./themes-only.css"
+    ],
+    "commands": [
+      {
+        "command": "mdPreviewPlus.toggleTheme",
+        "title": "Toggle Theme (Light / Dark)",
+        "category": "Markdown Preview Plus"
+      },
+      {
+        "command": "mdPreviewPlus.cycleTheme",
+        "title": "Cycle Theme (All 14 Themes)",
+        "category": "Markdown Preview Plus"
+      },
+      {
+        "command": "mdPreviewPlus.exportHighlights",
+        "title": "Export Highlights (Markdown)",
+        "category": "Markdown Preview Plus"
+      },
+      {
+        "command": "mdPreviewPlus.resetStepper",
+        "title": "Reset Stepper",
+        "category": "Markdown Preview Plus"
+      },
+      {
+        "command": "mdPreviewPlus.printPdf",
+        "title": "Print / Export Clean PDF",
+        "category": "Markdown Preview Plus"
+      },
+      {
+        "command": "mdPreviewPlus.openSettings",
+        "title": "Open Extension Settings",
+        "category": "Markdown Preview Plus"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "mdPreviewPlus.toggleTheme",
+        "key": "ctrl+alt+d",
+        "mac": "cmd+alt+d",
+        "when": "markdownPreviewFocus"
+      },
+      {
+        "command": "mdPreviewPlus.exportHighlights",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e",
+        "when": "markdownPreviewFocus"
+      },
+      {
+        "command": "mdPreviewPlus.resetStepper",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "markdownPreviewFocus"
+      },
+      {
+        "command": "mdPreviewPlus.printPdf",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p",
+        "when": "markdownPreviewFocus"
+      }
     ],
     "configuration": {
       "title": "Markdown Preview Plus",

@@ -1,0 +1,252 @@
+/* ==========================================================
+   VS Code Settings Visibility Sync + Print/PDF Optimization
+   ========================================================== */
+
+/* Hidden config bridge injected by extension.js */
+#md-preview-plus-config,
+.md-pp-config {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+}
+
+/* Allow expanded HUD to fit the new Print button cleanly */
+#md-floating-hud:not(.is-collapsed) .md-hud-body {
+    max-width: 1040px !important;
+}
+
+/* mdPreviewPlus.showHud = false */
+html.md-pp-hide-hud #md-floating-hud {
+    display: none !important;
+}
+
+/* mdPreviewPlus.showProgressBar = false */
+html.md-pp-hide-progress #md-reading-progress-track,
+html.md-pp-hide-progress #md-reading-progress {
+    display: none !important;
+}
+
+/* mdPreviewPlus.codeBlockLineNumbers = false */
+html.md-pp-hide-line-numbers pre.md-code-enhanced {
+    --code-gutter-w: 0px !important;
+}
+
+html.md-pp-hide-line-numbers pre.md-code-enhanced code > .md-code-line::before {
+    display: none !important;
+    content: none !important;
+}
+
+html.md-pp-hide-line-numbers pre.md-code-enhanced code > .md-code-line {
+    padding-left: 16px !important;
+}
+
+/* Subtle accent for Print button */
+.md-hud-btn.md-pp-print-btn svg {
+    display: block;
+}
+
+/* ==========================================================
+   Clean Print / Save as PDF Styles
+   Preserves highlights & Sepia/White feel; hides all UI chrome
+   ========================================================== */
+@media print {
+    @page {
+        margin: 14mm 14mm 16mm 14mm;
+    }
+
+    *,
+    *::before,
+    *::after {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        transition: none !important;
+        animation: none !important;
+    }
+
+    /* Hide all interactive HUDs, bars, drawers, menus, and buttons */
+    #md-reading-progress-track,
+    #md-reading-progress,
+    #md-floating-hud,
+    #md-toc-drawer,
+    #md-toc-overlay,
+    #md-font-menu,
+    #md-theme-menu,
+    #md-lightbox,
+    #md-toast,
+    #md-hh-tombstones,
+    #md-preview-plus-config,
+    #md-st-palette,
+    #md-st-popover,
+    #md-st-selbar,
+    #md-st-tooltip,
+    .md-code-actions,
+    .md-copy-btn,
+    .md-wrap-btn,
+    .md-anchor-link {
+        display: none !important;
+        visibility: hidden !important;
+    }
+
+    html,
+    body {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        font-size: 10.5pt !important;
+        line-height: 1.58 !important;
+        cursor: auto !important;
+    }
+
+    /* Dark themes switch cleanly to crisp white paper on print */
+    html.md-theme-dark,
+    html.md-theme-dark body,
+    html[data-md-pp-print-tone="dark"],
+    html[data-md-pp-print-tone="dark"] body {
+        background: #ffffff !important;
+        color: #111827 !important;
+    }
+
+    html.md-theme-dark h1,
+    html.md-theme-dark h2,
+    html.md-theme-dark h3,
+    html.md-theme-dark h4,
+    html.md-theme-dark h5,
+    html.md-theme-dark h6,
+    html[data-md-pp-print-tone="dark"] h1,
+    html[data-md-pp-print-tone="dark"] h2,
+    html[data-md-pp-print-tone="dark"] h3,
+    html[data-md-pp-print-tone="dark"] h4,
+    html[data-md-pp-print-tone="dark"] h5,
+    html[data-md-pp-print-tone="dark"] h6 {
+        color: #0f172a !important;
+    }
+
+    /* Prevent orphaned headings and split rows/media */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+    }
+
+    blockquote,
+    table tr,
+    img,
+    figure {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    img {
+        max-width: 100% !important;
+        height: auto !important;
+    }
+
+    /* Highlights stay crisp and legible in White, Sepia & converted Dark prints */
+    mark.md-perm-highlight {
+        border-radius: 2px !important;
+        padding: 0 2px !important;
+        color: #111827 !important;
+    }
+
+    html.md-theme-dark mark.md-perm-highlight,
+    html[data-md-pp-print-tone="dark"] mark.md-perm-highlight {
+        background: #fef08a !important;
+        border-bottom: 1px solid #eab308 !important;
+        color: #111827 !important;
+    }
+
+    html.md-theme-dark mark.md-perm-highlight[data-hl-color="green"],
+    html[data-md-pp-print-tone="dark"] mark.md-perm-highlight[data-hl-color="green"] {
+        background: #bbf7d0 !important;
+        border-bottom-color: #16a34a !important;
+    }
+
+    html.md-theme-dark mark.md-perm-highlight[data-hl-color="pink"],
+    html[data-md-pp-print-tone="dark"] mark.md-perm-highlight[data-hl-color="pink"] {
+        background: #fbcfe8 !important;
+        border-bottom-color: #db2777 !important;
+    }
+
+    html.md-theme-dark mark.md-perm-highlight[data-hl-color="blue"],
+    html[data-md-pp-print-tone="dark"] mark.md-perm-highlight[data-hl-color="blue"] {
+        background: #bfdbfe !important;
+        border-bottom-color: #2563eb !important;
+    }
+
+    /* Code blocks: crisp print wrap (no right-edge clipping) */
+    pre,
+    pre.md-code-enhanced {
+        overflow: visible !important;
+        margin: 12pt 0 !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+    }
+
+    pre.md-code-enhanced .md-code-header {
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+    }
+
+    pre code,
+    .vscode-highlight pre code {
+        overflow: visible !important;
+        white-space: pre-wrap !important;
+        word-break: break-word !important;
+        overflow-wrap: anywhere !important;
+    }
+
+    pre.md-code-enhanced code > .md-code-line {
+        white-space: pre-wrap !important;
+        word-break: break-word !important;
+        overflow-wrap: anywhere !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    html.md-theme-dark pre,
+    html.md-theme-dark pre.md-code-enhanced,
+    html[data-md-pp-print-tone="dark"] pre,
+    html[data-md-pp-print-tone="dark"] pre.md-code-enhanced {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+    }
+
+    html.md-theme-dark pre code,
+    html[data-md-pp-print-tone="dark"] pre code,
+    html.md-theme-dark pre.md-code-enhanced .md-code-lang-text,
+    html[data-md-pp-print-tone="dark"] pre.md-code-enhanced .md-code-lang-text {
+        color: #0f172a !important;
+    }
+
+    /* Tables stay clean across pages */
+    table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+    }
+
+    thead {
+        display: table-header-group !important;
+    }
+
+    th,
+    td {
+        border: 1px solid #cbd5e1 !important;
+    }
+
+    a[href] {
+        text-decoration: underline !important;
+    }
+}

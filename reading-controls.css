@@ -1,0 +1,452 @@
+/* ==========================================================
+   Reading & Accessibility Controls
+   1. Font Size, Line Height & Reading Width (inside #md-font-menu)
+   2. Focus / Dim Reading Mode
+   3. In-Preview Search Bar & Match Highlights
+   ========================================================== */
+
+/* Expand HUD slightly so Focus + Search buttons fit smoothly */
+#md-floating-hud:not(.is-collapsed) .md-hud-body {
+    max-width: 1080px !important;
+}
+
+@media (max-width: 780px) {
+    #md-floating-hud:not(.is-collapsed) .md-hud-body {
+        max-width: calc(100vw - 68px) !important;
+        overflow-x: auto !important;
+        scrollbar-width: none;
+    }
+    #md-floating-hud:not(.is-collapsed) .md-hud-body::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* Give Font Menu comfortable room for the new Reading Controls panel */
+#md-font-menu {
+    max-height: min(650px, calc(100vh - 80px)) !important;
+}
+
+/* ==========================================================
+   HUD Button Group (Focus + Search)
+   ========================================================== */
+.md-rc-hud-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.md-rc-hud-btn svg {
+    display: block;
+    pointer-events: none;
+}
+
+.md-rc-hud-btn.is-active {
+    background: var(--bg-soft-blue) !important;
+    border-color: var(--accent-blue) !important;
+    color: var(--accent-blue) !important;
+}
+
+.md-rc-hud-btn.is-active:hover:not(:disabled) {
+    background: var(--accent-blue) !important;
+    border-color: var(--accent-blue) !important;
+    color: var(--on-accent) !important;
+}
+
+/* ==========================================================
+   Reading Width Modes (Zero DOM Re-Wrapping — Preserves Highlights)
+   ========================================================== */
+html[data-md-width="680"] body,
+html[data-md-width="680"] .vscode-body {
+    padding-left: max(62px, calc((100% - 680px) / 2)) !important;
+    padding-right: max(62px, calc((100% - 680px) / 2)) !important;
+}
+
+html[data-md-width="820"] body,
+html[data-md-width="820"] .vscode-body {
+    padding-left: max(62px, calc((100% - 820px) / 2)) !important;
+    padding-right: max(62px, calc((100% - 820px) / 2)) !important;
+}
+
+@media (max-width: 560px) {
+    html[data-md-width="680"] body,
+    html[data-md-width="680"] .vscode-body,
+    html[data-md-width="820"] body,
+    html[data-md-width="820"] .vscode-body {
+        padding-left: 28px !important;
+        padding-right: 28px !important;
+    }
+}
+
+/* ==========================================================
+   Typography Controls Panel (Injected inside #md-font-menu)
+   ========================================================== */
+.md-rc-font-panel {
+    flex-shrink: 0;
+    padding: 10px 12px 11px;
+    background: var(--surface-panel);
+    border-bottom: 1px solid var(--note-border, var(--border-light));
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    user-select: none;
+}
+
+.md-rc-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.md-rc-panel-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.md-rc-reset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border-light);
+    background: var(--surface-elevated);
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.md-rc-reset-btn:hover:not(:disabled) {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: var(--on-accent);
+}
+
+.md-rc-reset-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.md-rc-control-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.md-rc-row-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.md-rc-val {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-blue);
+    font-variant-numeric: tabular-nums;
+}
+
+.md-rc-stepper-row {
+    display: grid;
+    grid-template-columns: 32px 1fr 32px;
+    align-items: center;
+    gap: 7px;
+}
+
+.md-rc-step-btn {
+    height: 24px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid var(--border-light);
+    background: var(--surface-elevated);
+    color: var(--text-main);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.md-rc-step-btn:hover:not(:disabled) {
+    background: var(--bg-soft-blue);
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+}
+
+.md-rc-step-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+/* Theme-matched range slider */
+.md-rc-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--border-light);
+    outline: none;
+    cursor: pointer;
+    margin: 0;
+}
+
+.md-rc-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--accent-blue);
+    border: 2px solid var(--surface-panel);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    transition: transform 0.12s ease;
+}
+
+.md-rc-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+}
+
+.md-rc-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--accent-blue);
+    border: 2px solid var(--surface-panel);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+}
+
+.md-rc-width-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+}
+
+.md-rc-width-btn {
+    height: 26px;
+    border-radius: 7px;
+    border: 1px solid var(--border-light);
+    background: var(--surface-elevated);
+    color: var(--text-main);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.md-rc-width-btn:hover {
+    background: var(--bg-soft-blue);
+    border-color: var(--accent-border-soft);
+}
+
+.md-rc-width-btn.is-active {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: var(--on-accent);
+}
+
+/* ==========================================================
+   Focus / Dim Reading Mode
+   ========================================================== */
+html.md-rc-focus-mode .md-rc-focus-block {
+    opacity: 0.26;
+    transition: opacity 0.22s ease;
+}
+
+html.md-rc-focus-mode .md-rc-focus-block.md-rc-focus-active {
+    opacity: 1;
+}
+
+/* Slightly higher contrast in Night / Dark themes so context stays faintly readable */
+html.md-theme-dark.md-rc-focus-mode .md-rc-focus-block,
+html[data-md-theme="dracula"].md-rc-focus-mode .md-rc-focus-block,
+html[data-md-theme="monokai"].md-rc-focus-mode .md-rc-focus-block,
+html[data-md-theme="one-dark"].md-rc-focus-mode .md-rc-focus-block,
+html[data-md-theme="tokyo-night"].md-rc-focus-mode .md-rc-focus-block,
+html[data-md-theme="catppuccin-mocha"].md-rc-focus-mode .md-rc-focus-block,
+html[data-md-theme="solarized-dark"].md-rc-focus-mode .md-rc-focus-block {
+    opacity: 0.28;
+}
+
+html.md-rc-focus-mode .md-rc-focus-block.md-rc-focus-active:hover {
+    opacity: 1;
+}
+
+/* ==========================================================
+   In-Preview Search Bar
+   ========================================================== */
+#md-rc-search-bar {
+    position: fixed;
+    top: 62px;
+    right: 16px;
+    z-index: 2147483643;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: min(352px, calc(100vw - 24px));
+    padding: 6px 8px;
+    border-radius: 12px;
+    background: var(--surface-panel);
+    border: 1px solid var(--border-light);
+    box-shadow: var(--hud-shadow);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    box-sizing: border-box;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-8px) scale(0.98);
+    transition: opacity 0.14s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.14s ease;
+    user-select: none;
+}
+
+#md-rc-search-bar.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+.md-rc-search-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    padding-left: 2px;
+}
+
+.md-rc-search-input {
+    flex: 1;
+    min-width: 80px;
+    height: 28px;
+    padding: 0 7px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: var(--surface-elevated);
+    color: var(--text-main);
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.12s ease;
+}
+
+.md-rc-search-input:focus {
+    border-color: var(--accent-blue);
+}
+
+.md-rc-search-count {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    min-width: 34px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.md-rc-search-count.is-empty {
+    color: #ef4444;
+}
+
+.md-rc-sbtn {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.md-rc-sbtn:hover:not(:disabled) {
+    background: var(--bg-soft-blue);
+    border-color: var(--accent-border-soft);
+    color: var(--accent-blue);
+}
+
+.md-rc-sbtn.is-active {
+    background: var(--bg-soft-blue);
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+}
+
+.md-rc-sbtn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.md-rc-sbtn-close {
+    font-size: 16px;
+}
+
+/* ==========================================================
+   Search Match Highlighting (CSS Custom Highlight API + Fallback)
+   Note: ::highlight() only permits color, background-color, text-decoration
+   ========================================================== */
+::highlight(md-rc-match) {
+    background-color: rgba(250, 204, 21, 0.38);
+    color: #111827;
+}
+
+::highlight(md-rc-current) {
+    background-color: rgba(249, 115, 22, 0.86);
+    color: #ffffff;
+}
+
+html.md-theme-dark ::highlight(md-rc-match),
+html[data-md-theme="dracula"] ::highlight(md-rc-match),
+html[data-md-theme="monokai"] ::highlight(md-rc-match),
+html[data-md-theme="one-dark"] ::highlight(md-rc-match),
+html[data-md-theme="tokyo-night"] ::highlight(md-rc-match),
+html[data-md-theme="catppuccin-mocha"] ::highlight(md-rc-match),
+html[data-md-theme="solarized-dark"] ::highlight(md-rc-match) {
+    background-color: rgba(250, 204, 21, 0.34);
+    color: #f8fafc;
+}
+
+html.md-theme-dark ::highlight(md-rc-current),
+html[data-md-theme="dracula"] ::highlight(md-rc-current),
+html[data-md-theme="monokai"] ::highlight(md-rc-current),
+html[data-md-theme="one-dark"] ::highlight(md-rc-current),
+html[data-md-theme="tokyo-night"] ::highlight(md-rc-current),
+html[data-md-theme="catppuccin-mocha"] ::highlight(md-rc-current),
+html[data-md-theme="solarized-dark"] ::highlight(md-rc-current) {
+    background-color: #f97316;
+    color: #0d1117;
+}
+
+/* DOM Fallback (<mark class="md-rc-search-hit">) */
+mark.md-rc-search-hit {
+    background: rgba(250, 204, 21, 0.42);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 1px;
+}
+
+mark.md-rc-search-hit.is-current {
+    background: #f97316;
+    color: #ffffff;
+    box-shadow: 0 0 0 1.5px rgba(249, 115, 22, 0.45);
+}

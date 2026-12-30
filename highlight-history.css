@@ -243,3 +243,36 @@ html[data-md-theme="monokai"] body.is-alt-pressed mark.md-perm-highlight:hover:n
         display: none;
     }
 }
+
+pre:has(.md-du-diagram-card),
+pre:has(.mermaid),
+pre.mermaid {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 24px 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    overflow: visible !important;
+}
+
+.md-du-diagram-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 24px 0 !important;
+    margin-left: 0 !important;
+    left: 0 !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+}
+
+.md-du-diagram-stage {
+    justify-content: safe center;
+}
+
+.md-du-diagram-stage svg {
+    max-width: 100% !important;
+    height: auto !important;
+}
