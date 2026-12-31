@@ -1,12 +1,12 @@
 {
   "name": "markdown-preview-reader",
   "displayName": "Markdown Preview Enhanced: Reader & Highlighter",
-  "description": "Interactive VS Code Markdown Preview with cumulative list stepping, theme-matched highlights, 10 switchable fonts (incl. Poppins), reading progress bar, floating HUD, outline drawer, inverted code blocks with line numbers & HCL/Terraform highlighting, nib cursor, image lightbox, VS Code Settings sync, clean PDF printing, and Command Palette actions.",
-  "version": "0.1.8",
+  "description": "Interactive VS Code Markdown Preview with cumulative list stepping, theme-matched highlights, 20 distinct light & dark themes, 10 switchable fonts (incl. Poppins), reading progress bar, floating HUD, outline drawer, inverted code blocks with line numbers & HCL/Terraform highlighting, nib cursor, image lightbox, VS Code Settings sync, clean PDF printing, and Command Palette actions.",
+  "version": "0.1.9",
   "publisher": "muhammad-hashim",
   "license": "MIT",
   "icon": "images/icon.png",
-  "main": "./extension.js",
+  "main": "./scripts/extension.js",
   "author": {
     "name": "Muhammad Hashim",
     "url": "https://github.com/HashimThePassionate"
@@ -74,21 +74,20 @@
   "contributes": {
     "markdown.markdownItPlugins": true,
     "markdown.previewScripts": [
-      "./extension.js",
-      "./highlight-history.js",
-      "./preview.js",
-      "./reading-controls.js",
-      "./settings-print-commands.js",
-      "./study-tools.js",
-      "./theme-switcher.js"
+      "./scripts/highlight-history.js",
+      "./scripts/preview.js",
+      "./scripts/reading-controls.js",
+      "./scripts/settings-print-commands.js",
+      "./scripts/study-tools.js",
+      "./scripts/theme-switcher.js"
     ],
     "markdown.previewStyles": [
-      "./style.css",
-      "./highlight-history.css",
-      "./reading-controls.css",
-      "./settings-print-commands.css",
-      "./study-tools.css",
-      "./themes-only.css"
+      "./styles/style.css",
+      "./styles/highlight-history.css",
+      "./styles/reading-controls.css",
+      "./styles/settings-print-commands.css",
+      "./styles/study-tools.css",
+      "./styles/themes-only.css"
     ],
     "commands": [
       {
@@ -98,7 +97,7 @@
       },
       {
         "command": "mdPreviewPlus.cycleTheme",
-        "title": "Cycle Theme (All 14 Themes)",
+        "title": "Cycle Theme (All 20 Themes)",
         "category": "Markdown Preview Plus"
       },
       {

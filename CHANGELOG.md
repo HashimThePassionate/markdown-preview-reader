@@ -2,6 +2,21 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.9] - 2026-12-31
+
+### Added
+- **Expanded Theme Switcher to 20 Themes** (`8` Light + `12` Dark, up from `14` in `0.1.3`) with backward-compatible IDs, unique layouts/accents, contrast tuning, and Zero-FOUC boot:
+  - **Light (8):** `light`, `sepia`, `solarized-light`, `nord-light`, `gruvbox-light`, `rose-pine-dawn`, `everforest-light`, and new **`paper-blueprint`**.
+  - **Dark (12):** `dark`, `dracula`, `solarized-dark`, `monokai`, `one-dark`, `tokyo-night`, `catppuccin-mocha`, plus new **`gruvbox-dark`**, **`nord-dark`**, **`cyberpunk-oled`**, **`matrix-terminal`**, and **`crimson-obsidian`**.
+
+### Changed
+- Updated extension version to `0.1.9` in `package.json`.
+- Refactored theme CSS and switcher scripts (`themes-only.css` / `theme-switcher.js`) with DRY CSS, `localStorage` sync, Zero-FOUC boot, UI compatibility, and keyboard shortcuts.
+- Updated extension entry point in `package.json` (`"main": "./scripts/extension.js"`) with `onLanguage:markdown` activation and registered commands (including `mdPreviewPlus.toggleTheme`), `markdownItPlugins`, `previewScripts`, and `previewStyles`.
+
+### Fixed
+- Resolved `@vscode/vsce package` packaging error where `extension/extension.js` was reported missing or ignored by `.vscodeignore` by aligning the `main` path with `scripts/extension.js`.
+
 ## [0.1.8] - 2026-12-30
 
 ### Changed
