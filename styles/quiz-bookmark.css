@@ -1,0 +1,288 @@
+/* ==========================================================
+   quiz-bookmark.css — Quiz Mode, Pins Tab & Collapsible Headings
+   ========================================================== */
+
+/* ---------------- HUD Group ---------------- */
+.md-qb-hud-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.md-qb-hud-btn.is-active {
+  background: var(--md-accent-soft, rgba(59, 130, 246, 0.16));
+  color: var(--md-accent, #2563eb);
+}
+
+/* ---------------- 1. Quiz / Flashcard Mode ---------------- */
+.md-qb-answer {
+  filter: blur(5.5px);
+  opacity: 0.72;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: filter 0.18s ease, opacity 0.18s ease, background-color 0.18s ease;
+  user-select: none;
+}
+
+.md-qb-answer:hover:not(.is-revealed) {
+  filter: blur(3.5px);
+  opacity: 0.88;
+}
+
+.md-qb-answer.is-revealed {
+  filter: none;
+  opacity: 1;
+  user-select: text;
+}
+
+/* Floating Quiz Stats & Actions Pill */
+#md-qb-quiz-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 9992;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--md-hud-bg, rgba(17, 24, 39, 0.92));
+  color: var(--md-hud-fg, #f9fafb);
+  border: 1px solid var(--md-hud-border, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(10px);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.md-qb-pill-stat {
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.92;
+}
+
+.md-qb-pill-btn {
+  appearance: none;
+  border: 1px solid var(--md-hud-border, rgba(255, 255, 255, 0.18));
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.md-qb-pill-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.md-qb-pill-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.md-qb-pill-btn.is-close {
+  padding: 2px 7px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+/* ---------------- 2. Resume Reading Toast ---------------- */
+#md-qb-resume-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 70px;
+  z-index: 9991;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--md-hud-bg, rgba(17, 24, 39, 0.94));
+  color: var(--md-hud-fg, #f9fafb);
+  border: 1px solid var(--md-hud-border, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  font-size: 12.5px;
+}
+
+#md-qb-resume-toast button {
+  appearance: none;
+  border: 1px solid var(--md-hud-border, rgba(255, 255, 255, 0.2));
+  background: transparent;
+  color: inherit;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#md-qb-resume-toast button.is-primary {
+  background: var(--md-accent, #2563eb);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+/* ---------------- 3. Bookmarks (Pins) Tab in Drawer ---------------- */
+.md-qb-bm-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 14px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.md-qb-bm-pane[hidden] {
+  display: none !important;
+}
+
+.md-qb-bm-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.md-qb-bm-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 1 1 auto;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--md-border, rgba(128, 128, 128, 0.25));
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.md-qb-bm-action-btn.is-primary {
+  background: var(--md-accent-soft, rgba(59, 130, 246, 0.14));
+  border-color: var(--md-accent, rgba(59, 130, 246, 0.35));
+  color: var(--md-accent, #2563eb);
+}
+
+.md-qb-bm-action-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.md-qb-bm-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.md-qb-bm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.md-qb-bm-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--md-border, rgba(128, 128, 128, 0.22));
+  background: var(--md-surface-alt, rgba(128, 128, 128, 0.06));
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.md-qb-bm-card:hover {
+  border-color: var(--md-accent, #2563eb);
+  background: var(--md-accent-soft, rgba(59, 130, 246, 0.09));
+}
+
+.md-qb-bm-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.md-qb-bm-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.md-qb-bm-pct {
+  font-size: 11px;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-qb-bm-del {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
+  padding: 4px;
+  border-radius: 5px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.md-qb-bm-del:hover {
+  opacity: 1;
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+@keyframes mdQbPinFlash {
+  0% { background-color: rgba(59, 130, 246, 0.28); }
+  100% { background-color: transparent; }
+}
+
+.md-qb-pin-flash {
+  animation: mdQbPinFlash 0.95s ease;
+  border-radius: 6px;
+}
+
+/* ---------------- 4. Collapsible Headings (Accordion) ---------------- */
+.md-qb-collapse-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.45;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin-right: 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: transform 0.16s ease, opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.md-qb-collapse-btn:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.16);
+}
+
+h2.is-qb-collapsed > .md-qb-collapse-btn,
+h3.is-qb-collapsed > .md-qb-collapse-btn {
+  transform: rotate(-90deg);
+  opacity: 0.85;
+}
+
+.md-qb-section-hidden {
+  display: none !important;
+}

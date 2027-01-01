@@ -2,7 +2,7 @@
   "name": "markdown-preview-reader",
   "displayName": "Markdown Preview Enhanced: Reader & Highlighter",
   "description": "Interactive VS Code Markdown Preview with cumulative list stepping, theme-matched highlights, 20 distinct light & dark themes, 10 switchable fonts (incl. Poppins), reading progress bar, floating HUD, outline drawer, inverted code blocks with line numbers & HCL/Terraform highlighting, nib cursor, image lightbox, VS Code Settings sync, clean PDF printing, and Command Palette actions.",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "publisher": "muhammad-hashim",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -79,7 +79,9 @@
       "./scripts/reading-controls.js",
       "./scripts/settings-print-commands.js",
       "./scripts/study-tools.js",
-      "./scripts/theme-switcher.js"
+      "./scripts/theme-switcher.js",
+      "./scripts/quiz-bookmark.js",
+      "./scripts/productivity-nav.js"
     ],
     "markdown.previewStyles": [
       "./styles/style.css",
@@ -87,7 +89,9 @@
       "./styles/reading-controls.css",
       "./styles/settings-print-commands.css",
       "./styles/study-tools.css",
-      "./styles/themes-only.css"
+      "./styles/themes-only.css",
+      "./styles/quiz-bookmark.css",
+      "./styles/productivity-nav.css"
     ],
     "commands": [
       {

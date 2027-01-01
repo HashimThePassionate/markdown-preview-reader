@@ -477,11 +477,75 @@
     setTimeout(() => flashHighlight(hlId), 140);
   }
 
+  function removeOrphanHighlight(hlId) {
+    // 1. Active highlights storage (md-highlights-v1:<hash>) se remove karein
+    try {
+      const key = getHighlightKey();
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const next = parsed.filter((h) => h && h.id !== hlId);
+          if (next.length) {
+            localStorage.setItem(key, JSON.stringify(next));
+          } else {
+            localStorage.removeItem(key);
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    // 2. Undo/Redo history pool aur snapshots se bhi clean karein
+    try {
+      const hKey = getHistoryKey();
+      const hRaw = localStorage.getItem(hKey);
+      if (hRaw) {
+        const hParsed = JSON.parse(hRaw);
+        if (hParsed && typeof hParsed === 'object') {
+          if (hParsed.pool && typeof hParsed.pool === 'object') {
+            delete hParsed.pool[hlId];
+          }
+          if (Array.isArray(hParsed.entries)) {
+            hParsed.entries = hParsed.entries.map((entry) =>
+              Array.isArray(entry) ? entry.filter((id) => id !== hlId) : entry
+            );
+          }
+          localStorage.setItem(hKey, JSON.stringify(hParsed));
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    // 3. Meta (color/note) remove karein aur UI update karein
+    if (metaMap[hlId]) {
+      delete metaMap[hlId];
+      saveMeta();
+    }
+
+    // Cross-module listeners (e.g. HUD count badge) ko notify karein
+    prevHighlights = readHighlights();
+    updateTabBadge(prevHighlights.length);
+    const hudCount = document.querySelector(`#${IDS.hhGroup} [data-hh-role="count"]`);
+    if (hudCount) hudCount.textContent = `${prevHighlights.length} HL`;
+
+    renderHighlightsList();
+    showToast('Orphan highlight removed');
+  }
+
   function deleteHighlightViaHistory(hlId) {
-    const mark = getVisibleMarks(hlId)[0];
-    if (!mark) return;
     closePopover();
     closeSelBar();
+
+    const mark = getVisibleMarks(hlId)[0];
+    if (!mark) {
+      // DOM mein highlight na ho to direct storage + history + meta se remove karein
+      removeOrphanHighlight(hlId);
+      return;
+    }
+
     // Delegate directly to highlight-history.js capture-phase Alt+Click handler
     // so deletion stays 100% undoable (Alt+Z / Ctrl+Z) with tombstone sync!
     const evt = new MouseEvent('click', {

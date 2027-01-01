@@ -1,21 +1,21 @@
 # Markdown Preview Reader
 
-[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-v0.1.10-007ACC)](https://marketplace.visualstudio.com/items?itemName=muhammad-hashim.markdown-preview-reader)
+[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-v0.1.11-007ACC)](https://marketplace.visualstudio.com/items?itemName=muhammad-hashim.markdown-preview-reader)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Turn VS Code's built-in Markdown Preview into an interactive study and reading workspace—complete with **Markdown Preview Reader**, **theme-matched persistent text highlights with step-by-step Undo / Redo**, **10 switchable document fonts (incl. Poppins)**, **a 20-theme color palette switcher**, **a top reading progress bar**, **a collapsible top-right floating HUD**, **a searchable Outline drawer**, **inverted dark/light code blocks with line numbers and HCL/Terraform syntax highlighting**, **a hairline nib cursor**, **a zoomable image lightbox**, **VS Code Settings sync**, **clean PDF printing**, **and Command Palette actions**.
+Turn VS Code's built-in Markdown Preview into an interactive study and reading workspace—complete with **Markdown Preview Reader**, **theme-matched persistent text highlights with step-by-step Undo / Redo**, **Quiz / Flashcard Mode with floating stats pill**, **Bookmark Resume & Multi-Pin Drawer**, **collapsible `h2`/`h3` sections**, **Quick Command Palette (`Alt+K`)**, **GitHub Callouts (`[!NOTE]`, `[!TIP]`, `[!WARNING]`, etc.)**, **Presentation / Slide Mode (`Alt+P`)**, **10 switchable document fonts (incl. Poppins)**, **a 20-theme color palette switcher**, **a top reading progress bar**, **a collapsible top-right floating HUD**, **a searchable Outline drawer**, **inverted dark/light code blocks with line numbers and HCL/Terraform syntax highlighting**, **a hairline nib cursor**, **a zoomable image lightbox**, **VS Code Settings sync**, **clean PDF printing**, **and Command Palette actions**.
 
 Everything runs locally inside VS Code's Markdown Preview with **zero external network requests**.
 
 ![Markdown Preview Reader](https://raw.githubusercontent.com/HashimThePassionate/markdown-preview-reader/main/images/demo.gif)
 
-*Click any list item to step cumulatively; progress, theme mode, color palette, font family, highlights, and Undo/Redo history persist locally.*
+*Click any list item to step cumulatively; progress, theme mode, color palette, font family, highlights, Undo/Redo history, bookmarks, pins, and collapsed headings persist locally.*
 
 ## Quick Start
 
 1. Open any `.md` file in VS Code.
 2. Launch **Markdown: Open Preview** (`Ctrl+K V` or `Ctrl+Shift+V`).
-3. Click any bullet or numbered item to step through it cumulatively, select text to save a persistent theme-matched highlight, use **Undo / Redo** (`Alt+Z` / `Alt+Y`) to step through your highlights, or press `Alt+F` (or click **`Aa`** in the HUD) to switch document fonts live.
+3. Click any bullet or numbered item to step through it cumulatively, select text to save a persistent theme-matched highlight, use **Undo / Redo** (`Alt+Z` / `Alt+Y`) to step through your highlights, press `Alt+Q` for **Quiz Mode**, press `Alt+K` (or `Alt+/`) for the **Quick Command Palette**, or press `Alt+F` (or click **`Aa`** in the HUD) to switch document fonts live.
 
 ## Features
 
@@ -26,6 +26,17 @@ Everything runs locally inside VS Code's Markdown Preview with **zero external n
   - Toggle auto-highlighting ON/OFF with the HUD highlighter button or `Alt+H`.
   - Hold `Alt` to preview removal (red dashed outline) and `Alt+Click` to remove a single highlight (undoable).
   - Clear all highlights via the 2-click Eraser button in the HUD (3-second confirmation window) or `Alt+Shift+H` (undoable—`Alt+Z` restores all of them).
+- **Quiz / Flashcard Mode (`Alt+Q`)**: Blur answers automatically (`blockquotes`, `dd`, `A:` / `Answer:` lines, and `**Term:** definition` bullets) and click any blurred item to reveal or hide it individually.
+  - Includes a floating bottom pill displaying live **`X/Y revealed`** stats plus **Reveal All**, **Hide All**, and **Exit (`×`)** controls.
+- **Bookmark Resume & Multi-Pin Drawer (`Alt+B` / `Alt+Shift+B`)**:
+  - Automatically saves your scroll position per document and prompts a **Resume where you left off?** toast when reopening long notes.
+  - Press `Alt+B` to jump to (or save) your last scroll position.
+  - Press `Alt+Shift+B` (or click the HUD Pin button / `Shift+Click` the bookmark button) to drop a named **Bookmark Pin** at the current heading. Duplicate pins on the same heading or scroll position are prevented automatically.
+  - View, jump to, or delete saved pins from the **`Pins`** tab inside the Outline drawer.
+- **Collapsible Headings (`h2` / `h3` Accordion)**: Every `h2` and `h3` heading includes a subtle chevron (`▾`) to collapse or expand its section—persisted per document in `localStorage`.
+- **Quick Command Palette (`Alt+K` / `Alt+/`)**: Keyboard-first modal inside the preview to search and run any action (themes, fonts, focus mode, search, outline, quiz mode, bookmarks, pins, slides, highlights, export, print, reset stepper) without memorizing every shortcut.
+- **GitHub Callouts / Admonitions**: Automatically styles `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, and `> [!CAUTION]` blockquotes into clean colored cards with SVG icons that adapt across light and dark themes.
+- **Presentation / Slide Mode (`Alt+P`)**: Converts your Markdown note into a full-screen slide deck (splitting on `---` horizontal rules, or `h2` headings when no `---` is present) with progress bar, slide counter, and `←` / `→` / `Space` navigation (`Esc` to exit).
 - **10 Switchable Document Fonts (`Aa` / `Alt+F`)**: Switch reading typography live from the slide-down Font Picker popover (`#md-font-menu`) below the top HUD without reloading VS Code:
   - `System`, `Inter`, `Plus Jakarta Sans`, `DM Sans`, `Source Sans 3`, `Merriweather`, `Lora`, `Nunito`, `JetBrains Mono`, and `Poppins`.
   - Applies cleanly across body text, headings, lists, blockquotes, tables, Outline drawer, toasts, and lightbox captions while keeping inline code and code blocks safely monospace via `--md-code-font` (switching to `JetBrains Mono` aligns both).
@@ -34,11 +45,11 @@ Everything runs locally inside VS Code's Markdown Preview with **zero external n
 - **Floating Collapsible HUD (Top-Right)**: Compact top-right toolbar (collapsing to the top-right edge) displaying:
   - Current scroll percentage and estimated reading time (`0% • 1m`).
   - Active step counter and saved highlight counter.
-  - Controls for **`Aa` Font Switcher (`Alt+F`)**, Auto-Highlight toggle, **Undo (`↩`) / Redo (`↪`)**, Clean All Highlights (2-click confirm, undoable), White/Night theme toggle (`Alt+D`), Color Theme Palette (`Alt+C`, opening below the HUD), Outline drawer, Previous/Next heading jump, Reset Active Steps, Scroll to Top, and collapse-to-side toggle (persisted across sessions).
+  - Controls for **`Aa` Font Switcher (`Alt+F`)**, Auto-Highlight toggle, **Undo (`↩`) / Redo (`↪`)**, Clean All Highlights (2-click confirm, undoable), White/Night theme toggle (`Alt+D`), Color Theme Palette (`Alt+C`, opening below the HUD), Quiz Mode (`Alt+Q`), Bookmark & Pin (`Alt+B` / `Alt+Shift+B`), Presentation Mode (`Alt+P`), Quick Command Palette (`Alt+K`), Outline drawer, Previous/Next heading jump, Reset Active Steps, Scroll to Top, and collapse-to-side toggle (persisted across sessions).
 - **Manual White / Night & 20-Theme Color Switcher (`Alt+D` / `Alt+C`)**: Instant toggle between White and Night themes (`Alt+D`), quick theme cycle (`Alt+Shift+C`), plus 20 curated light and dark palettes with Zero-FOUC boot via `Alt+C`, saved in `localStorage` and restored before initial load to avoid flashing:
   - **Light (8):** `White`, `Sepia`, `Solarized Light`, `Nord Frost`, `Gruvbox Light`, `Rosé Pine Dawn`, `Everforest Light`, and `Paper Blueprint`.
   - **Dark (12):** `Night`, `Dracula`, `Solarized Dark`, `Monokai`, `One Dark Pro`, `Tokyo Night`, `Catppuccin Mocha`, `Gruvbox Dark`, `Nord Dark`, `Cyberpunk OLED`, `Matrix Terminal`, and `Crimson Obsidian`.
-- **Slide-Out Outline (Table of Contents) Drawer**: Auto-generated heading outline (`h1`–`h3`) with a live filter search box (auto-reset on reopen), scroll-spy active section highlighting with a left accent indicator, and hoverable `#` anchor links that copy the section hash and scroll smoothly.
+- **Slide-Out Outline (Table of Contents) Drawer**: Auto-generated heading outline (`h1`–`h3`) with a live filter search box (auto-reset on reopen), scroll-spy active section highlighting with a left accent indicator, hoverable `#` anchor links that copy the section hash and scroll smoothly, plus dedicated **`Highlights`** and **`Pins`** tabs.
 - **Inverted Dark/Light Code Blocks with Line Numbers**:
   - Dark code card with a cyan-teal vertical left accent stripe in White Theme; inverted light code card with a royal blue accent stripe in Night Theme.
   - Header bar with an amber status dot, normalized lowercase language label (`tf`, `sh`, `ps1`, `yml`, etc.), and minimalist outline SVG buttons for **Copy** and **Wrap**.
@@ -56,11 +67,17 @@ Everything runs locally inside VS Code's Markdown Preview with **zero external n
 
 | Shortcut | Action |
 | --- | --- |
+| `Alt+K` or `Alt+/` | Open the Quick Command Palette |
 | `Alt+F` | Toggle the Font Family picker (`Aa`) |
-| `Alt+T` | Toggle the Outline (Table of Contents) drawer |
+| `Alt+T` | Toggle the Outline / Highlights / Pins drawer |
 | `Alt+D` | Toggle White / Night preview theme |
 | `Alt+C` | Toggle the 20-theme Color Palette menu |
 | `Alt+Shift+C` | Cycle color themes |
+| `Alt+Q` | Toggle Quiz / Flashcard Mode |
+| `Alt+B` | Jump to or save last bookmark scroll position |
+| `Alt+Shift+B` | Drop a Bookmark Pin at the current heading |
+| `Alt+P` | Open / exit Presentation (Slide) Mode |
+| `←` / `→` / `Space` (Slides open) | Navigate previous / next slide |
 | `Alt+ArrowDown` | Jump to the next heading section |
 | `Alt+ArrowUp` | Jump to the previous heading section |
 | `Alt+H` | Toggle Auto-Highlight mode ON / OFF |
@@ -72,7 +89,7 @@ Everything runs locally inside VS Code's Markdown Preview with **zero external n
 | `Ctrl+Alt+E` / `Cmd+Alt+E` | Command Palette: Export Highlights (Markdown) |
 | `Ctrl+Alt+R` / `Cmd+Alt+R` | Command Palette: Reset Stepper |
 | `Ctrl+Alt+P` / `Cmd+Alt+P` | Command Palette: Print / Export Clean PDF |
-| `Esc` | Close lightbox / close Font or Color picker / close Outline drawer / cancel clear confirmation / reset active list steps (highlights stay safe) |
+| `Esc` | Close Slide Mode / Command Palette / lightbox / pickers / Outline drawer / cancel clear confirmation / reset active list steps (highlights stay safe) |
 | `+` / `-` (Lightbox open) | Zoom image in / out |
 | `0` (Lightbox open) | Reset image zoom and pan to fit screen |
 
@@ -87,7 +104,7 @@ Everything runs locally inside VS Code's Markdown Preview with **zero external n
 ## Notes & Known Limitations
 
 * **Preview Theme & Code Blocks**: `style.css` and `themes-only.css` pair with `preview.js` and `theme-switcher.js` to apply contrast surfaces, 20 color palettes, Zero-FOUC boot, and built-in line numbers on fenced code blocks so code stays legible across modes.
-* **Local Persistence Scope**: Step progress, highlights, Undo/Redo history (`md-highlights-history-v1:<hash>`), HUD collapse state, auto-highlight toggle, selected font family, color palette, and theme preference are stored in the Markdown Preview webview's `localStorage`. Steps and highlights are keyed by a hash of the preview path, document title, and first heading (`h1`/`h2`), so renaming the document title or first heading can create a separate storage key.
+* **Local Persistence Scope**: Step progress, highlights, Undo/Redo history (`md-highlights-history-v1:<hash>`), bookmark scroll positions (`md-bookmark-scroll-v1:<hash>`), bookmark pins (`md-bookmark-pins-v1:<hash>`), collapsed headings (`md-collapsed-headings-v1:<hash>`), HUD collapse state, auto-highlight toggle, selected font family, color palette, and theme preference are stored in the Markdown Preview webview's `localStorage`. Document-scoped keys use a hash of the preview path, document title, and first heading (`h1`/`h2`), so renaming the document title or first heading can create a separate storage key.
 * **No Built-In Telemetry**: This extension makes zero external requests and never leaves your local VS Code environment.
 * **Inline Code vs. Highlighter**: Double-clicking inline `` `code` `` copies it cleanly without unintentionally highlighting it.
 

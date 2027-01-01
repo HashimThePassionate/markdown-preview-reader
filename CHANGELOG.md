@@ -2,6 +2,29 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.11] - 2027-01-01
+
+### Added
+- **Quiz / Flashcard Mode Stats Pill** in `quiz-bookmark.js` / `quiz-bookmark.css`:
+  - Added a floating bottom pill displaying live **`X/Y revealed`** progress along with **Reveal All**, **Hide All**, and **Exit (`×`)** controls during Quiz Mode (`Alt+Q`).
+- **Multi-Pin Bookmarks (`Pins` Tab)** in `quiz-bookmark.js` / `quiz-bookmark.css`:
+  - Added a dedicated **`Pins`** tab inside the Outline drawer (`#md-toc-drawer`) to view, jump to, and delete saved bookmark pins.
+  - Added **`Alt+Shift+B`** shortcut, HUD Pin button, and `Shift+Click` support on the bookmark button to drop a named pin at the nearest heading.
+  - Automatically expands collapsed parent sections when jumping to a pin inside a hidden heading.
+- **Collapsible Headings (`h2` / `h3` Accordion)** in `quiz-bookmark.js` / `quiz-bookmark.css`:
+  - Added subtle toggle chevrons (`▾`) to `h2` and `h3` headings to collapse or expand sections, persisted per document under `md-collapsed-headings-v1:<hash>`.
+- **Productivity & Navigation Module** (`productivity-nav.js` / `productivity-nav.css`):
+  - **Quick Command Palette (`Alt+K` / `Alt+/`)**: Searchable keyboard-first modal inside the preview to filter and run extension actions without memorizing every shortcut.
+  - **GitHub Callouts / Admonitions**: Automatically styles `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, and `> [!CAUTION]` blockquotes into theme-adapted colored cards with SVG icons.
+  - **Presentation / Slide Mode (`Alt+P`)**: Converts Markdown notes into a full-screen slide deck (splitting on `---` rules, or `h2` headings when no `---` is present) with progress bar, slide counter, and `←` / `→` / `Space` navigation (`Esc` to exit).
+
+### Changed
+- Updated extension version to **`0.1.11`** in `package.json`, `README.md` badge, and documentation.
+- Registered `./scripts/quiz-bookmark.js`, `./scripts/productivity-nav.js`, `./styles/quiz-bookmark.css`, and `./styles/productivity-nav.css` in `package.json`.
+
+### Fixed
+- **Duplicate Bookmark Pins**: Updated `readPins()` and `dropBookmarkPin()` in `quiz-bookmark.js` to prevent duplicate pins on the same heading or nearby scroll position (`±30px`), auto-clean existing duplicates, and show an **"Already pinned"** toast while bumping the existing pin to the top.
+
 ## [0.1.10] - 2027-01-01
 
 ### Changed
