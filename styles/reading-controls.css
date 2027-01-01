@@ -22,8 +22,31 @@
 }
 
 /* Give Font Menu comfortable room for the new Reading Controls panel */
+/* Popover ko viewport ke mutabiq zyada jagah aur smooth scroll dein */
+/* Sirf BAHAR wale menu par EK clean scrollbar rakhein */
 #md-font-menu {
-    max-height: min(650px, calc(100vh - 80px)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: calc(100vh - 96px) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain;
+}
+
+/* Header, Reading Controls aur Footer apni poori height mein rahein */
+#md-font-menu > .md-font-header,
+#md-font-menu > .md-font-footer,
+#md-font-menu [id*="reading"],
+#md-font-menu [class*="rc-"] {
+  flex-shrink: 0 !important;
+}
+
+/* Andar wali Font List ka scrollbar band karein — double scroll khatam */
+#md-font-menu .md-font-list {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 /* ==========================================================

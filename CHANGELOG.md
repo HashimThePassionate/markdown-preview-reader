@@ -2,6 +2,21 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.12] - 2027-01-01
+
+### Fixed
+- **Presentation / Slide Mode Theme Sync & Layout** (`productivity-nav.js`, `productivity-nav.css`):
+  - Synced `#md-pn-slide-overlay` background and foreground colors directly from `.markdown-body` (falling back to `document.body` / `document.documentElement`) so all 20 Light and Dark themes render uniformly across the top bar, viewport, stage, and navigation buttons.
+  - Hid floating HUD (`#md-floating-hud`), reading progress bar, Quiz pill, and resume toast while `html.md-pn-presenting` is active so the slide counter and `Exit ×` button are never overlapped.
+  - Enabled vertical scrolling (`overflow-y: auto`, `min-height: 0`) inside `.md-pn-slide-viewport` and added a high-specificity `.md-pn-slide-stage.markdown-body` padding/border reset so long slides and dark-theme cards display cleanly without clipping.
+- **Orphan Highlight Deletion** (`study-tools.js`):
+  - Added `removeOrphanHighlight(hlId)` fallback inside `deleteHighlightViaHistory(hlId)` so highlights missing from the DOM can be permanently deleted from `md-highlights-v1:<hash>`, `md-highlights-history-v1:<hash>`, and `md-hl-meta-v1:<hash>`, immediately syncing the Highlights tab badge and HUD count.
+- **Font Family Popover Layout** (`reading-controls.css`):
+  - Made `#md-font-menu` vertically scrollable (`max-height: calc(100vh - 96px)`), prevented header/footer/Reading Controls from shrinking, and ensured `.md-font-list` keeps a readable height (`min-height: 210px`) below Reading Controls.
+
+### Changed
+- Bumped extension version to **`0.1.12`** in `package.json` and updated `README.md` badge and feature notes.
+
 ## [0.1.11] - 2027-01-01
 
 ### Added
