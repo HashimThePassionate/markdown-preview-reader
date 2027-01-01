@@ -2,6 +2,18 @@
 
 All notable changes to **markdown-preview-reader** will be documented in this file.
 
+## [0.1.10] - 2027-01-01
+
+### Changed
+- **Consistent Theme Hover & Heading Styling** in `themes-only.css`:
+  - Removed the teal left accent bar (`border-left: 4px solid #2aa198`) and extra left padding (`padding-left: 10px`) from `h2` headings in **Solarized Light** (`solarized-light`) to match the clean bottom-bordered style of **Nord Frost**.
+  - Removed the green left accent bar (`border-left: 4px solid #6f9952`) and extra left padding (`padding-left: 10px`) from `h2` headings in **Everforest Light** (`everforest-light`) for uniform heading presentation across light themes.
+- **Matrix Terminal Typography Alignment** in `themes-only.css`:
+  - Removed forced monospace `font-family` overrides from `h1`, `h2`, and table headers (`th`) in **Matrix Terminal** (`matrix-terminal`) so it uses the standard document font like all other themes while keeping its phosphor glow and dashed borders.
+
+### Fixed
+- **Solarized Light & Everforest Light `h2` Alignment**: Fixed the unexpected left vertical border and shift on `h2` headings when hovering or viewing active sections.
+
 ## [0.1.9] - 2026-12-31
 
 ### Added

@@ -453,7 +453,7 @@ html.md-theme-switching *::after {
     align-items: center !important;
     gap: 5px !important;
     margin-right: 6px !important;
-    max-width: 780px !important;
+    max-width: min(780px, calc(100vw - 88px)) !important;
     opacity: 1 !important;
     overflow: hidden !important;
     white-space: nowrap !important;
@@ -1094,7 +1094,6 @@ body,
     max-width: 100% !important;
     min-width: 100% !important;
     width: 100% !important;
-    /* Replace: overflow-x: hidden !important; */
     min-height: 100vh !important;
     margin: 0 !important;
     /* 26px outer margin + 36px inner padding = 62px side space (black in Night Theme) */

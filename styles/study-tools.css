@@ -1,7 +1,7 @@
 /* ==========================================================
    Highlighter & Study Tools (Multi-Color, Notes, Tabs, Export)
    Theme-Native Palettes for ALL 14 Themes (WCAG AA+ Verified)
-   ========================================================== */
+   ========================================================= */
 
 /* Expand HUD slightly to accommodate active color swatch button */
 #md-floating-hud:not(.is-collapsed) .md-hud-body {
@@ -724,6 +724,88 @@ html[data-md-theme="catppuccin-mocha"] {
 }
 
 /* ==========================================================
+   15. Paper Blueprint (Light)
+   ========================================================== */
+html[data-md-theme="paper-blueprint"] {
+    --st-hl-yellow-bg:     rgba(250, 204, 21, 0.34);
+    --st-hl-yellow-hover:  rgba(250, 204, 21, 0.48);
+    --st-hl-yellow-text:   #111827;
+    --st-inline-yellow-bg: rgba(250, 204, 21, 0.44);
+    --st-inline-yellow-tx: #111827;
+
+    --st-hl-green-bg:      rgba(16, 185, 129, 0.22);
+    --st-hl-green-hover:   rgba(16, 185, 129, 0.34);
+    --st-hl-green-text:    #06281e;
+    --st-inline-green-bg:  rgba(16, 185, 129, 0.32);
+    --st-inline-green-tx:  #06281e;
+
+    --st-hl-pink-bg:       rgba(236, 72, 153, 0.20);
+    --st-hl-pink-hover:    rgba(236, 72, 153, 0.30);
+    --st-hl-pink-text:     #3b0724;
+    --st-inline-pink-bg:   rgba(236, 72, 153, 0.28);
+    --st-inline-pink-tx:   #3b0724;
+
+    --st-hl-blue-bg:       rgba(59, 130, 246, 0.20);
+    --st-hl-blue-hover:    rgba(59, 130, 246, 0.30);
+    --st-hl-blue-text:     #0b2545;
+    --st-inline-blue-bg:   rgba(59, 130, 246, 0.28);
+    --st-inline-blue-tx:   #0b2545;
+}
+
+/* ==========================================================
+   16–20. Gruvbox Dark, Nord Dark, Cyberpunk OLED,
+          Matrix Terminal, Crimson Obsidian
+   ========================================================== */
+html[data-md-theme="gruvbox-dark"],
+html[data-md-theme="nord-dark"],
+html[data-md-theme="cyberpunk-oled"],
+html[data-md-theme="matrix-terminal"],
+html[data-md-theme="crimson-obsidian"] {
+    --st-dot-ring:   rgba(255, 255, 255, 0.24);
+    --st-pop-shadow: 0 18px 38px rgba(0, 0, 0, 0.56);
+
+    --st-hl-yellow-bg:     rgba(250, 204, 21, 0.26);
+    --st-hl-yellow-hover:  rgba(250, 204, 21, 0.36);
+    --st-hl-yellow-text:   #fef9c3;
+    --st-inline-yellow-bg: rgba(250, 204, 21, 0.32);
+    --st-inline-yellow-tx: #ffffff;
+    --st-code-yellow-bg:   rgba(250, 204, 21, 0.22);
+    --st-code-yellow-hv:   rgba(250, 204, 21, 0.33);
+    --st-code-yellow-tx:   #fef9c3;
+
+    --st-hl-green-bg:      rgba(74, 222, 128, 0.22);
+    --st-hl-green-hover:   rgba(74, 222, 128, 0.32);
+    --st-hl-green-text:    #dcfce7;
+    --st-inline-green-bg:  rgba(74, 222, 128, 0.28);
+    --st-inline-green-tx:  #ffffff;
+    --st-code-green-bg:    rgba(74, 222, 128, 0.20);
+    --st-code-green-hv:    rgba(74, 222, 128, 0.31);
+    --st-code-green-tx:    #dcfce7;
+
+    --st-hl-pink-bg:       rgba(244, 114, 182, 0.24);
+    --st-hl-pink-hover:    rgba(244, 114, 182, 0.34);
+    --st-hl-pink-text:     #fce7f3;
+    --st-inline-pink-bg:   rgba(244, 114, 182, 0.30);
+    --st-inline-pink-tx:   #ffffff;
+    --st-code-pink-bg:     rgba(244, 114, 182, 0.22);
+    --st-code-pink-hv:     rgba(244, 114, 182, 0.33);
+    --st-code-pink-tx:     #fce7f3;
+
+    --st-hl-blue-bg:       rgba(96, 165, 250, 0.24);
+    --st-hl-blue-hover:    rgba(96, 165, 250, 0.35);
+    --st-hl-blue-text:     #dbeafe;
+    --st-inline-blue-bg:   rgba(96, 165, 250, 0.30);
+    --st-inline-blue-tx:   #ffffff;
+    --st-code-blue-bg:     rgba(96, 165, 250, 0.22);
+    --st-code-blue-hv:     rgba(96, 165, 250, 0.33);
+    --st-code-blue-tx:     #dbeafe;
+
+    --st-del-prose-bg:     rgba(248, 113, 113, 0.26);
+    --st-del-prose-outline:#f87171;
+    --st-del-prose-tx:     #fee2e2;
+}
+
+/* ==========================================================
    Swatch Dots (Synced to Active Theme Palette)
    ========================================================== */
 .md-st-swatch-dot {
@@ -1051,7 +1133,7 @@ html:root body.is-alt-pressed pre code mark.md-perm-highlight[data-hl-color]:hov
     justify-content: center;
     cursor: pointer;
     padding: 0;
-    transition: transform 0.1s ease, border-color 0.1s ease;
+    transition: transform 0.1s ease, border-color 0.15s ease;
 }
 .md-st-selbar-swatch:hover { transform: scale(1.12); }
 .md-st-selbar-swatch.is-active {
