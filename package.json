@@ -1,8 +1,8 @@
 {
   "name": "markdown-preview-reader",
   "displayName": "Markdown Preview Enhanced: Reader & Highlighter",
-  "description": "Interactive VS Code Markdown Preview with cumulative list stepping, theme-matched highlights, 20 distinct light & dark themes, 10 switchable fonts (incl. Poppins), reading progress bar, floating HUD, outline drawer, inverted code blocks with line numbers & HCL/Terraform highlighting, nib cursor, image lightbox, VS Code Settings sync, clean PDF printing, and Command Palette actions.",
-  "version": "0.1.12",
+  "description": "Interactive VS Code Markdown Preview with cumulative list stepping, interactive directory trees, theme-matched highlights, 20 distinct light & dark themes, 10 switchable fonts (incl. Poppins), reading progress bar, floating HUD, outline drawer, inverted code blocks with line numbers & HCL/Terraform highlighting, nib cursor, image lightbox, VS Code Settings sync, clean PDF printing, and Command Palette actions.",
+  "version": "0.2.0",
   "publisher": "muhammad-hashim",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -39,6 +39,9 @@
     "preview",
     "preview plus",
     "preview enhanced",
+    "directory tree",
+    "folder tree",
+    "file tree",
     "highlighter",
     "text highlighter",
     "highlight",
@@ -81,7 +84,8 @@
       "./scripts/study-tools.js",
       "./scripts/theme-switcher.js",
       "./scripts/quiz-bookmark.js",
-      "./scripts/productivity-nav.js"
+      "./scripts/productivity-nav.js",
+      "./scripts/directory-tree.js"
     ],
     "markdown.previewStyles": [
       "./styles/style.css",
@@ -91,7 +95,8 @@
       "./styles/study-tools.css",
       "./styles/themes-only.css",
       "./styles/quiz-bookmark.css",
-      "./styles/productivity-nav.css"
+      "./styles/productivity-nav.css",
+      "./styles/directory-tree.css"
     ],
     "commands": [
       {
