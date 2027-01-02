@@ -1,23 +1,35 @@
-/* ==========================================================
-   Additive Highlight Undo/Redo Controls (Zero Changes to Core CSS)
-   Matches White, Night, and All 12 Classic Themes
-   ========================================================== */
+/* ==========================================================================
+   Markdown Preview Reader — highlight-history.css (Refactored & Optimized)
+   ==========================================================================
+   Contents:
+     1. Hidden Legacy Nodes & HUD Width Safety
+     2. Highlight Control Group (Count, Toggle, Undo/Redo, Clear)
+     3. Restore Pulse Animation
+     4. Night Theme Overrides (Balanced Slate)
+     5. Classic Themes Overrides (Token-Driven)
+     6. Monokai Classic Highlight Color Alignment
+     7. Narrow Split-Pane Safety & Mermaid/Diagram Card Fixes
+   ========================================================================== */
 
-/* Keep original preview.js highlight nodes in DOM (no errors),
-   hide them cleanly so the upgraded Undo/Redo group renders with zero flicker */
-#md-floating-hud [data-role="hl-stat"],
-#md-floating-hud [data-action="hl-toggle"],
-#md-floating-hud [data-action="hl-clear"],
-#md-hh-tombstones {
+/* ==========================================================================
+   1. Hidden Legacy Nodes & HUD Width Safety
+   ========================================================================== */
+:is(
+    #md-floating-hud [data-role="hl-stat"],
+    #md-floating-hud [data-action="hl-toggle"],
+    #md-floating-hud [data-action="hl-clear"],
+    #md-hh-tombstones
+) {
     display: none !important;
 }
 
-/* Safely accommodate the 2 extra buttons (Undo + Redo) inside expanded HUD */
 #md-floating-hud:not(.is-collapsed) .md-hud-body {
     max-width: 920px !important;
 }
 
-/* Upgraded Highlight Control Group */
+/* ==========================================================================
+   2. Highlight Control Group (Count, Toggle, Undo/Redo, Clear)
+   ========================================================================== */
 .md-hh-group {
     display: inline-flex;
     align-items: center;
@@ -65,33 +77,29 @@
     color: #ffffff;
 }
 
-/* Undo / Redo Buttons (Active when steps exist) */
-.md-hh-group .md-hh-undo-btn.has-hh-steps,
-.md-hh-group .md-hh-redo-btn.has-hh-steps {
+/* Undo / Redo & Clear All Buttons (Light Default) */
+.md-hh-group :is(.md-hh-undo-btn.has-hh-steps, .md-hh-redo-btn.has-hh-steps, .md-hh-clear-btn.has-highlights) {
     background: #eff6ff;
     border-color: #93c5fd;
     color: #0757b8;
 }
 
-.md-hh-group .md-hh-undo-btn.has-hh-steps:hover:not(:disabled),
-.md-hh-group .md-hh-redo-btn.has-hh-steps:hover:not(:disabled) {
+.md-hh-group :is(.md-hh-undo-btn.has-hh-steps, .md-hh-redo-btn.has-hh-steps):hover:not(:disabled) {
     background: #0969da;
     border-color: #0757b8;
     color: #ffffff;
     box-shadow: 0 0 0 2px rgba(9, 105, 218, 0.20);
 }
 
-/* Clear All Eraser Button (Retained, 2-click confirm, undoable) */
-.md-hh-group .md-hh-clear-btn.has-highlights {
-    border-color: #93c5fd;
-    color: #0757b8;
-    background: #eff6ff;
-}
-
-.md-hh-group .md-hh-clear-btn.has-highlights:hover:not(:disabled) {
+.md-hh-group .md-hh-clear-btn.has-highlights:hover:not(:disabled),
+html:is(.md-theme-dark, [data-md-theme]) .md-hh-group .md-hh-clear-btn.has-highlights:hover:not(:disabled) {
     background: #ef4444;
     border-color: #dc2626;
     color: #ffffff;
+}
+
+html.md-theme-dark .md-hh-group .md-hh-clear-btn.has-highlights:hover:not(:disabled) {
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22);
 }
 
 .md-hh-group .md-hh-clear-btn.is-confirming {
@@ -101,7 +109,9 @@
     box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28);
 }
 
-/* Subtle Pulse Feedback When a Highlight Is Restored via Undo / Redo */
+/* ==========================================================================
+   3. Restore Pulse Animation
+   ========================================================================== */
 @keyframes md-hh-restore-pulse {
     0% {
         box-shadow: 0 0 0 0 rgba(var(--pulse-rgb, 9, 105, 218), 0.55);
@@ -118,9 +128,9 @@ mark.md-perm-highlight.md-hh-flash {
     animation: md-hh-restore-pulse 0.85s ease-out;
 }
 
-/* ==========================================================
-   Night Theme Overrides (Balanced Slate — No Harsh Blue Wash)
-   ========================================================== */
+/* ==========================================================================
+   4. Night Theme Overrides (Balanced Slate — No Harsh Blue Wash)
+   ========================================================================== */
 html.md-theme-dark .md-hh-count {
     background: rgba(203, 213, 225, 0.20);
     border-color: #6e7681;
@@ -138,32 +148,22 @@ html.md-theme-dark .md-hh-group .md-hh-toggle-btn.is-hl-on:hover:not(:disabled) 
     color: #0d1117;
 }
 
-html.md-theme-dark .md-hh-group .md-hh-undo-btn.has-hh-steps,
-html.md-theme-dark .md-hh-group .md-hh-redo-btn.has-hh-steps,
-html.md-theme-dark .md-hh-group .md-hh-clear-btn.has-highlights {
+html.md-theme-dark .md-hh-group :is(.md-hh-undo-btn.has-hh-steps, .md-hh-redo-btn.has-hh-steps, .md-hh-clear-btn.has-highlights) {
     background: rgba(148, 163, 184, 0.14);
     border-color: #484f58;
     color: #cbd5e1;
 }
 
-html.md-theme-dark .md-hh-group .md-hh-undo-btn.has-hh-steps:hover:not(:disabled),
-html.md-theme-dark .md-hh-group .md-hh-redo-btn.has-hh-steps:hover:not(:disabled) {
+html.md-theme-dark .md-hh-group :is(.md-hh-undo-btn.has-hh-steps, .md-hh-redo-btn.has-hh-steps):hover:not(:disabled) {
     background: #cbd5e1;
     border-color: #cbd5e1;
     color: #0d1117;
     box-shadow: 0 0 0 2px rgba(203, 213, 225, 0.20);
 }
 
-html.md-theme-dark .md-hh-group .md-hh-clear-btn.has-highlights:hover:not(:disabled) {
-    background: #ef4444;
-    border-color: #dc2626;
-    color: #ffffff;
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22);
-}
-
-/* ==========================================================
-   All 12 Additional Classic Themes (Token-Driven)
-   ========================================================== */
+/* ==========================================================================
+   5. Classic Themes Overrides (Token-Driven)
+   ========================================================================== */
 html[data-md-theme] .md-hh-count {
     background: var(--bg-soft-blue);
     border-color: var(--accent-border-soft);
@@ -182,35 +182,22 @@ html[data-md-theme] .md-hh-group .md-hh-toggle-btn.is-hl-on:hover:not(:disabled)
     color: var(--on-accent);
 }
 
-html[data-md-theme] .md-hh-group .md-hh-undo-btn.has-hh-steps,
-html[data-md-theme] .md-hh-group .md-hh-redo-btn.has-hh-steps,
-html[data-md-theme] .md-hh-group .md-hh-clear-btn.has-highlights {
+html[data-md-theme] .md-hh-group :is(.md-hh-undo-btn.has-hh-steps, .md-hh-redo-btn.has-hh-steps, .md-hh-clear-btn.has-highlights) {
     background: var(--surface-elevated);
     border-color: var(--accent-border-soft);
     color: var(--accent-blue);
 }
 
-html[data-md-theme] .md-hh-group .md-hh-undo-btn.has-hh-steps:hover:not(:disabled),
-html[data-md-theme] .md-hh-group .md-hh-redo-btn.has-hh-steps:hover:not(:disabled) {
+html[data-md-theme] .md-hh-group :is(.md-hh-undo-btn.has-hh-steps, .md-hh-redo-btn.has-hh-steps):hover:not(:disabled) {
     background: var(--accent-blue);
     border-color: var(--accent-blue);
     color: var(--on-accent);
     box-shadow: 0 0 0 2px rgba(var(--pulse-rgb, 9, 105, 218), 0.22);
 }
 
-html[data-md-theme] .md-hh-group .md-hh-clear-btn.has-highlights:hover:not(:disabled) {
-    background: #ef4444;
-    border-color: #dc2626;
-    color: #ffffff;
-}
-
-/* ==========================================================
-   Monokai Classic Highlight Color Alignment
-   Loaded after themes-only.css in package.json so it cleanly
-   syncs Monokai's selection, prose/inline-code highlights, and
-   code-block highlights to the theme's accent (--pulse-rgb,
-   fallback #a6e22e) with crisp readable #ffffff text.
-   ========================================================== */
+/* ==========================================================================
+   6. Monokai Classic Highlight Color Alignment
+   ========================================================================== */
 html[data-md-theme="monokai"] {
     --hl-yellow-bg: rgba(var(--pulse-rgb, 166, 226, 46), 0.28);
     --hl-yellow-hover: rgba(var(--pulse-rgb, 166, 226, 46), 0.38);
@@ -221,13 +208,15 @@ html[data-md-theme="monokai"] {
     --terminal-code-hl-text: #ffffff;
 }
 
-/* Readable Alt+Hover delete preview on Monokai (excludes code blocks, which stay dark-on-#fca5a5) */
+/* Readable Alt+Hover delete preview on Monokai (excludes code blocks) */
 html[data-md-theme="monokai"] body.is-alt-pressed mark.md-perm-highlight:hover:not(pre mark) {
     color: #fecaca !important;
     outline-color: #f87171;
 }
 
-/* Narrow VS Code split pane safety */
+/* ==========================================================================
+   7. Narrow Split-Pane Safety & Mermaid/Diagram Card Fixes
+   ========================================================================== */
 @media (max-width: 680px) {
     #md-floating-hud:not(.is-collapsed) {
         max-width: calc(100vw - 16px) !important;
@@ -244,9 +233,7 @@ html[data-md-theme="monokai"] body.is-alt-pressed mark.md-perm-highlight:hover:n
     }
 }
 
-pre:has(.md-du-diagram-card),
-pre:has(.mermaid),
-pre.mermaid {
+pre:is(:has(.md-du-diagram-card), :has(.mermaid), .mermaid) {
     width: 100% !important;
     max-width: 100% !important;
     margin: 24px 0 !important;
@@ -261,8 +248,7 @@ pre.mermaid {
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
-    margin: 24px 0 !important;
-    margin-left: 0 !important;
+    margin: 24px 0 24px 0 !important;
     left: 0 !important;
     transform: none !important;
     box-sizing: border-box !important;

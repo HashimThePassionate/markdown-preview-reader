@@ -1,11 +1,19 @@
-/* ==========================================================
-   Reading & Accessibility Controls
-   1. Font Size, Line Height & Reading Width (inside #md-font-menu)
-   2. Focus / Dim Reading Mode
-   3. In-Preview Search Bar & Match Highlights
-   ========================================================== */
+/* ==========================================================================
+   Markdown Preview Reader — reading-controls.css (Refactored & Optimized)
+   ==========================================================================
+   Contents:
+     1. HUD Expansion & Font Menu Single-Scroll Layout
+     2. HUD Button Group (Focus + Search)
+     3. Reading Width Modes (680px / 820px)
+     4. Typography Controls Panel (Inside #md-font-menu)
+     5. Focus / Dim Reading Mode
+     6. In-Preview Search Bar
+     7. Search Match Highlighting (::highlight() + DOM Fallback)
+   ========================================================================== */
 
-/* Expand HUD slightly so Focus + Search buttons fit smoothly */
+/* ==========================================================================
+   1. HUD Expansion & Font Menu Single-Scroll Layout
+   ========================================================================== */
 #md-floating-hud:not(.is-collapsed) .md-hud-body {
     max-width: 1080px !important;
 }
@@ -16,42 +24,37 @@
         overflow-x: auto !important;
         scrollbar-width: none;
     }
+
     #md-floating-hud:not(.is-collapsed) .md-hud-body::-webkit-scrollbar {
         display: none;
     }
 }
 
-/* Give Font Menu comfortable room for the new Reading Controls panel */
-/* Popover ko viewport ke mutabiq zyada jagah aur smooth scroll dein */
-/* Sirf BAHAR wale menu par EK clean scrollbar rakhein */
+/* Single outer scrollbar on #md-font-menu (eliminates nested double-scroll) */
 #md-font-menu {
-  display: flex !important;
-  flex-direction: column !important;
-  max-height: calc(100vh - 96px) !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  overscroll-behavior: contain;
+    display: flex !important;
+    flex-direction: column !important;
+    max-height: calc(100vh - 96px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain;
 }
 
-/* Header, Reading Controls aur Footer apni poori height mein rahein */
-#md-font-menu > .md-font-header,
-#md-font-menu > .md-font-footer,
-#md-font-menu [id*="reading"],
-#md-font-menu [class*="rc-"] {
-  flex-shrink: 0 !important;
+#md-font-menu > :is(.md-font-header, .md-font-footer),
+#md-font-menu :is([id*="reading"], [class*="rc-"]) {
+    flex-shrink: 0 !important;
 }
 
-/* Andar wali Font List ka scrollbar band karein — double scroll khatam */
 #md-font-menu .md-font-list {
-  flex: 0 0 auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  overflow: visible !important;
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
 }
 
-/* ==========================================================
-   HUD Button Group (Focus + Search)
-   ========================================================== */
+/* ==========================================================================
+   2. HUD Button Group (Focus + Search)
+   ========================================================================== */
 .md-rc-hud-group {
     display: inline-flex;
     align-items: center;
@@ -76,34 +79,29 @@
     color: var(--on-accent) !important;
 }
 
-/* ==========================================================
-   Reading Width Modes (Zero DOM Re-Wrapping — Preserves Highlights)
-   ========================================================== */
-html[data-md-width="680"] body,
-html[data-md-width="680"] .vscode-body {
+/* ==========================================================================
+   3. Reading Width Modes (Zero DOM Re-Wrapping — Preserves Highlights)
+   ========================================================================== */
+html[data-md-width="680"] :is(body, .vscode-body) {
     padding-left: max(62px, calc((100% - 680px) / 2)) !important;
     padding-right: max(62px, calc((100% - 680px) / 2)) !important;
 }
 
-html[data-md-width="820"] body,
-html[data-md-width="820"] .vscode-body {
+html[data-md-width="820"] :is(body, .vscode-body) {
     padding-left: max(62px, calc((100% - 820px) / 2)) !important;
     padding-right: max(62px, calc((100% - 820px) / 2)) !important;
 }
 
 @media (max-width: 560px) {
-    html[data-md-width="680"] body,
-    html[data-md-width="680"] .vscode-body,
-    html[data-md-width="820"] body,
-    html[data-md-width="820"] .vscode-body {
+    html:is([data-md-width="680"], [data-md-width="820"]) :is(body, .vscode-body) {
         padding-left: 28px !important;
         padding-right: 28px !important;
     }
 }
 
-/* ==========================================================
-   Typography Controls Panel (Injected inside #md-font-menu)
-   ========================================================== */
+/* ==========================================================================
+   4. Typography Controls Panel (Injected Inside #md-font-menu)
+   ========================================================================== */
 .md-rc-font-panel {
     flex-shrink: 0;
     padding: 10px 12px 11px;
@@ -115,7 +113,8 @@ html[data-md-width="820"] .vscode-body {
     user-select: none;
 }
 
-.md-rc-panel-head {
+.md-rc-panel-head,
+.md-rc-row-label {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -129,32 +128,6 @@ html[data-md-width="820"] .vscode-body {
     color: var(--text-muted);
 }
 
-.md-rc-reset-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 7px;
-    border-radius: 6px;
-    border: 1px solid var(--border-light);
-    background: var(--surface-elevated);
-    color: var(--text-main);
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
-}
-
-.md-rc-reset-btn:hover:not(:disabled) {
-    background: var(--accent-blue);
-    border-color: var(--accent-blue);
-    color: var(--on-accent);
-}
-
-.md-rc-reset-btn:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-
 .md-rc-control-row {
     display: flex;
     flex-direction: column;
@@ -162,9 +135,6 @@ html[data-md-width="820"] .vscode-body {
 }
 
 .md-rc-row-label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     font-size: 11.5px;
     font-weight: 600;
     color: var(--text-main);
@@ -184,21 +154,42 @@ html[data-md-width="820"] .vscode-body {
     gap: 7px;
 }
 
+/* Shared control button styling */
+:is(.md-rc-reset-btn, .md-rc-step-btn, .md-rc-width-btn) {
+    border: 1px solid var(--border-light);
+    background: var(--surface-elevated);
+    color: var(--text-main);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.md-rc-reset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+}
+
+.md-rc-reset-btn:hover:not(:disabled),
+.md-rc-width-btn.is-active {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: var(--on-accent);
+}
+
 .md-rc-step-btn {
     height: 24px;
     padding: 0;
     border-radius: 6px;
-    border: 1px solid var(--border-light);
-    background: var(--surface-elevated);
-    color: var(--text-main);
     font-size: 11.5px;
     font-weight: 700;
     line-height: 1;
-    cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .md-rc-step-btn:hover:not(:disabled) {
@@ -207,12 +198,33 @@ html[data-md-width="820"] .vscode-body {
     color: var(--accent-blue);
 }
 
-.md-rc-step-btn:disabled {
+:is(.md-rc-reset-btn, .md-rc-step-btn):disabled {
     opacity: 0.35;
     cursor: default;
 }
 
-/* Theme-matched range slider */
+.md-rc-reset-btn:disabled {
+    opacity: 0.4;
+}
+
+.md-rc-width-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+}
+
+.md-rc-width-btn {
+    height: 26px;
+    border-radius: 7px;
+    font-size: 11.5px;
+}
+
+.md-rc-width-btn:hover {
+    background: var(--bg-soft-blue);
+    border-color: var(--accent-border-soft);
+}
+
+/* Range Slider */
 .md-rc-slider {
     -webkit-appearance: none;
     appearance: none;
@@ -252,65 +264,26 @@ html[data-md-width="820"] .vscode-body {
     cursor: pointer;
 }
 
-.md-rc-width-group {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 5px;
-}
-
-.md-rc-width-btn {
-    height: 26px;
-    border-radius: 7px;
-    border: 1px solid var(--border-light);
-    background: var(--surface-elevated);
-    color: var(--text-main);
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-
-.md-rc-width-btn:hover {
-    background: var(--bg-soft-blue);
-    border-color: var(--accent-border-soft);
-}
-
-.md-rc-width-btn.is-active {
-    background: var(--accent-blue);
-    border-color: var(--accent-blue);
-    color: var(--on-accent);
-}
-
-/* ==========================================================
-   Focus / Dim Reading Mode
-   ========================================================== */
+/* ==========================================================================
+   5. Focus / Dim Reading Mode
+   ========================================================================== */
 html.md-rc-focus-mode .md-rc-focus-block {
     opacity: 0.26;
     transition: opacity 0.22s ease;
 }
 
-html.md-rc-focus-mode .md-rc-focus-block.md-rc-focus-active {
-    opacity: 1;
-}
-
-/* Slightly higher contrast in Night / Dark themes so context stays faintly readable */
-html.md-theme-dark.md-rc-focus-mode .md-rc-focus-block,
-html[data-md-theme="dracula"].md-rc-focus-mode .md-rc-focus-block,
-html[data-md-theme="monokai"].md-rc-focus-mode .md-rc-focus-block,
-html[data-md-theme="one-dark"].md-rc-focus-mode .md-rc-focus-block,
-html[data-md-theme="tokyo-night"].md-rc-focus-mode .md-rc-focus-block,
-html[data-md-theme="catppuccin-mocha"].md-rc-focus-mode .md-rc-focus-block,
-html[data-md-theme="solarized-dark"].md-rc-focus-mode .md-rc-focus-block {
-    opacity: 0.28;
-}
-
+html.md-rc-focus-mode .md-rc-focus-block.md-rc-focus-active,
 html.md-rc-focus-mode .md-rc-focus-block.md-rc-focus-active:hover {
     opacity: 1;
 }
 
-/* ==========================================================
-   In-Preview Search Bar
-   ========================================================== */
+html:is(.md-theme-dark, [data-md-theme="dracula"], [data-md-theme="monokai"], [data-md-theme="one-dark"], [data-md-theme="tokyo-night"], [data-md-theme="catppuccin-mocha"], [data-md-theme="solarized-dark"]).md-rc-focus-mode .md-rc-focus-block {
+    opacity: 0.28;
+}
+
+/* ==========================================================================
+   6. In-Preview Search Bar
+   ========================================================================== */
 #md-rc-search-bar {
     position: fixed;
     top: 62px;
@@ -403,16 +376,18 @@ html.md-rc-focus-mode .md-rc-focus-block.md-rc-focus-active:hover {
     transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
-.md-rc-sbtn:hover:not(:disabled) {
+.md-rc-sbtn:hover:not(:disabled),
+.md-rc-sbtn.is-active {
     background: var(--bg-soft-blue);
-    border-color: var(--accent-border-soft);
     color: var(--accent-blue);
 }
 
+.md-rc-sbtn:hover:not(:disabled) {
+    border-color: var(--accent-border-soft);
+}
+
 .md-rc-sbtn.is-active {
-    background: var(--bg-soft-blue);
     border-color: var(--accent-blue);
-    color: var(--accent-blue);
 }
 
 .md-rc-sbtn:disabled {
@@ -424,10 +399,10 @@ html.md-rc-focus-mode .md-rc-focus-block.md-rc-focus-active:hover {
     font-size: 16px;
 }
 
-/* ==========================================================
-   Search Match Highlighting (CSS Custom Highlight API + Fallback)
+/* ==========================================================================
+   7. Search Match Highlighting (CSS Custom Highlight API + DOM Fallback)
    Note: ::highlight() only permits color, background-color, text-decoration
-   ========================================================== */
+   ========================================================================== */
 ::highlight(md-rc-match) {
     background-color: rgba(250, 204, 21, 0.38);
     color: #111827;
@@ -438,24 +413,12 @@ html.md-rc-focus-mode .md-rc-focus-block.md-rc-focus-active:hover {
     color: #ffffff;
 }
 
-html.md-theme-dark ::highlight(md-rc-match),
-html[data-md-theme="dracula"] ::highlight(md-rc-match),
-html[data-md-theme="monokai"] ::highlight(md-rc-match),
-html[data-md-theme="one-dark"] ::highlight(md-rc-match),
-html[data-md-theme="tokyo-night"] ::highlight(md-rc-match),
-html[data-md-theme="catppuccin-mocha"] ::highlight(md-rc-match),
-html[data-md-theme="solarized-dark"] ::highlight(md-rc-match) {
+html:is(.md-theme-dark, [data-md-theme="dracula"], [data-md-theme="monokai"], [data-md-theme="one-dark"], [data-md-theme="tokyo-night"], [data-md-theme="catppuccin-mocha"], [data-md-theme="solarized-dark"]) ::highlight(md-rc-match) {
     background-color: rgba(250, 204, 21, 0.34);
     color: #f8fafc;
 }
 
-html.md-theme-dark ::highlight(md-rc-current),
-html[data-md-theme="dracula"] ::highlight(md-rc-current),
-html[data-md-theme="monokai"] ::highlight(md-rc-current),
-html[data-md-theme="one-dark"] ::highlight(md-rc-current),
-html[data-md-theme="tokyo-night"] ::highlight(md-rc-current),
-html[data-md-theme="catppuccin-mocha"] ::highlight(md-rc-current),
-html[data-md-theme="solarized-dark"] ::highlight(md-rc-current) {
+html:is(.md-theme-dark, [data-md-theme="dracula"], [data-md-theme="monokai"], [data-md-theme="one-dark"], [data-md-theme="tokyo-night"], [data-md-theme="catppuccin-mocha"], [data-md-theme="solarized-dark"]) ::highlight(md-rc-current) {
     background-color: #f97316;
     color: #0d1117;
 }
