@@ -1,8 +1,13 @@
 (() => {
+  'use strict';
+
   if (window.__mdProductivityNavInitialized) return;
   window.__mdProductivityNavInitialized = true;
 
-  const IDS = {
+  /* ==========================================================================
+     1. Constants, Frozen Config & Precompiled Regexes
+     ========================================================================== */
+  const IDS = Object.freeze({
     hud: 'md-floating-hud',
     lightbox: 'md-lightbox',
     paletteOverlay: 'md-pn-cmd-overlay',
@@ -11,26 +16,47 @@
     slideOverlay: 'md-pn-slide-overlay',
     hudGroup: 'md-pn-hud-group',
     toast: 'md-toast',
-  };
+  });
 
-  const ICONS = {
-    cmd: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>`,
-    slides: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
-    note: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
-    tip: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"/></svg>`,
-    important: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="7" x2="12" y2="11"/><line x1="12" y1="14" x2="12.01" y2="14"/></svg>`,
-    warning: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
-    caution: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
-  };
+  const EXTENSION_UI_SELECTOR =
+    '#md-floating-hud, #md-toc-drawer, #md-toc-overlay, #md-font-menu, #md-theme-menu, #md-lightbox, #md-toast, #md-st-popover, #md-st-palette, #md-st-selbar, #md-st-tooltip, #md-rc-search-bar, #md-qb-resume-toast, #md-qb-quiz-pill, #md-pn-cmd-overlay, #md-pn-slide-overlay, #md-hh-tombstones, #md-preview-plus-config, #md-reading-progress-track';
+  const EDITABLE_SELECTOR =
+    'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
+  const ISOLATE_EVENTS = ['mousedown', 'mouseup', 'dblclick'];
 
-  const CALLOUT_TYPES = {
-    NOTE: { label: 'Note', icon: ICONS.note },
-    TIP: { label: 'Tip', icon: ICONS.tip },
-    IMPORTANT: { label: 'Important', icon: ICONS.important },
-    WARNING: { label: 'Warning', icon: ICONS.warning },
-    CAUTION: { label: 'Caution', icon: ICONS.caution },
-  };
+  const ICONS = Object.freeze({
+    cmd: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>',
+    slides: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+    note: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+    tip: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"/></svg>',
+    important: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="7" x2="12" y2="11"/><line x1="12" y1="14" x2="12.01" y2="14"/></svg>',
+    warning: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    caution: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+  });
 
+  const CALLOUT_TYPES = Object.freeze({
+    NOTE: Object.freeze({ label: 'Note', icon: ICONS.note }),
+    TIP: Object.freeze({ label: 'Tip', icon: ICONS.tip }),
+    IMPORTANT: Object.freeze({ label: 'Important', icon: ICONS.important }),
+    WARNING: Object.freeze({ label: 'Warning', icon: ICONS.warning }),
+    CAUTION: Object.freeze({ label: 'Caution', icon: ICONS.caution }),
+  });
+
+  const HTML_ESCAPE_MAP = Object.freeze({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  });
+  const HTML_ESCAPE_RE = /[&<>"']/g;
+  const CALLOUT_RE = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i;
+
+  const TOAST_MS = 1800;
+
+  /* ==========================================================================
+     2. Runtime State
+     ========================================================================== */
   let paletteOpen = false;
   let paletteIdx = 0;
   let filteredCommands = [];
@@ -41,20 +67,24 @@
   let rehydrateTimer = null;
   let bodyObserver = null;
 
-  /* ---------------- Helpers ---------------- */
+  /* ==========================================================================
+     3. Utility Helpers
+     ========================================================================== */
   function isEditable(target) {
-    if (!target || !target.closest) return false;
-    return Boolean(target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]'));
+    return Boolean(target && target.closest && target.closest(EDITABLE_SELECTOR));
   }
 
   function isExtensionUI(node) {
     const el = node?.nodeType === 1 ? node : node?.parentElement;
-    if (!el?.closest) return false;
-    return Boolean(
-      el.closest(
-        '#md-floating-hud, #md-toc-drawer, #md-toc-overlay, #md-font-menu, #md-theme-menu, #md-lightbox, #md-toast, #md-st-popover, #md-st-palette, #md-st-selbar, #md-st-tooltip, #md-rc-search-bar, #md-qb-resume-toast, #md-qb-quiz-pill, #md-pn-cmd-overlay, #md-pn-slide-overlay, #md-hh-tombstones, #md-preview-plus-config, #md-reading-progress-track'
-      )
-    );
+    return Boolean(el?.closest && el.closest(EXTENSION_UI_SELECTOR));
+  }
+
+  const stopEvent = (e) => e.stopPropagation();
+
+  function isolateEvents(el, events = ISOLATE_EVENTS) {
+    for (let i = 0; i < events.length; i++) {
+      el.addEventListener(events[i], stopEvent);
+    }
   }
 
   function showToast(msg) {
@@ -69,7 +99,7 @@
     toast.textContent = msg;
     toast.classList.add('is-visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 1800);
+    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), TOAST_MS);
   }
 
   function dispatchKey(key, { altKey = false, shiftKey = false, ctrlKey = false } = {}) {
@@ -87,15 +117,13 @@
   }
 
   function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+    return String(str ?? '').replace(HTML_ESCAPE_RE, (ch) => HTML_ESCAPE_MAP[ch]);
   }
 
-  /* ---------------- 1. Quick Command Palette (Alt+K / Alt+/) ---------------- */
-  const COMMANDS = [
+  /* ==========================================================================
+     4. Quick Command Palette (Alt+K / Alt+/)
+     ========================================================================== */
+  const COMMANDS = Object.freeze([
     { id: 'theme-menu', label: 'Open Theme Picker (20 Themes)', group: 'Appearance', shortcut: 'Alt+C', run: () => dispatchKey('c', { altKey: true }) },
     { id: 'theme-toggle', label: 'Toggle White / Night Theme', group: 'Appearance', shortcut: 'Alt+D', run: () => dispatchKey('d', { altKey: true }) },
     { id: 'theme-cycle', label: 'Cycle Next Theme', group: 'Appearance', shortcut: 'Alt+Shift+C', run: () => dispatchKey('c', { altKey: true, shiftKey: true }) },
@@ -118,31 +146,33 @@
     { id: 'print-pdf', label: 'Print / Export Clean PDF', group: 'Export', shortcut: 'Ctrl+Alt+P', run: () => dispatchKey('p', { ctrlKey: true, altKey: true }) },
     { id: 'reset-steps', label: 'Reset Cumulative List Steps', group: 'Study', shortcut: 'Esc', run: () => document.querySelector('#md-floating-hud [data-action="reset"]')?.click() },
     { id: 'top', label: 'Scroll to Top', group: 'Navigation', shortcut: '', run: () => document.querySelector('#md-floating-hud [data-action="top"]')?.click() },
-  ];
+  ]);
 
   function renderPaletteList() {
     const listEl = document.querySelector(`#${IDS.paletteModal} .md-pn-cmd-list`);
     if (!listEl) return;
 
     if (!filteredCommands.length) {
-      listEl.innerHTML = `<div class="md-pn-cmd-empty">No matching commands</div>`;
+      listEl.innerHTML = '<div class="md-pn-cmd-empty">No matching commands</div>';
       return;
     }
 
-    listEl.innerHTML = filteredCommands
-      .map(
-        (cmd, idx) => `
-          <button type="button" class="md-pn-cmd-item${idx === paletteIdx ? ' is-selected' : ''}" data-cmd-idx="${idx}" role="option" aria-selected="${idx === paletteIdx}">
-            <span class="md-pn-cmd-left">
-              <span class="md-pn-cmd-group">${escapeHtml(cmd.group)}</span>
-              <span class="md-pn-cmd-label">${escapeHtml(cmd.label)}</span>
-            </span>
-            ${cmd.shortcut ? `<kbd class="md-pn-cmd-kbd">${escapeHtml(cmd.shortcut)}</kbd>` : ''}
-          </button>
-        `
-      )
-      .join('');
+    const items = new Array(filteredCommands.length);
+    for (let idx = 0; idx < filteredCommands.length; idx++) {
+      const cmd = filteredCommands[idx];
+      const selected = idx === paletteIdx;
+      const kbdHtml = cmd.shortcut ? `<kbd class="md-pn-cmd-kbd">${escapeHtml(cmd.shortcut)}</kbd>` : '';
+      items[idx] =
+        `<button type="button" class="md-pn-cmd-item${selected ? ' is-selected' : ''}" data-cmd-idx="${idx}" role="option" aria-selected="${selected}">` +
+          `<span class="md-pn-cmd-left">` +
+            `<span class="md-pn-cmd-group">${escapeHtml(cmd.group)}</span>` +
+            `<span class="md-pn-cmd-label">${escapeHtml(cmd.label)}</span>` +
+          `</span>` +
+          kbdHtml +
+        `</button>`;
+    }
 
+    listEl.innerHTML = items.join('');
     listEl.querySelector('.md-pn-cmd-item.is-selected')?.scrollIntoView({ block: 'nearest' });
   }
 
@@ -162,7 +192,7 @@
             c.group.toLowerCase().includes(q) ||
             c.shortcut.toLowerCase().includes(q)
         )
-      : [...COMMANDS];
+      : COMMANDS.slice();
     paletteIdx = 0;
     renderPaletteList();
   }
@@ -185,9 +215,7 @@
       </div>
     `;
 
-    ['mousedown', 'mouseup', 'dblclick'].forEach((ev) =>
-      overlay.addEventListener(ev, (e) => e.stopPropagation())
-    );
+    isolateEvents(overlay);
 
     overlay.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -249,12 +277,15 @@
     else openPalette();
   }
 
-  /* ---------------- 2. Custom GitHub Callouts / Admonitions ---------------- */
+  /* ==========================================================================
+     5. Custom GitHub Callouts / Admonitions
+     ========================================================================== */
   function enhanceCallouts() {
-    const regex = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i;
+    const blockquotes = document.querySelectorAll('blockquote:not(.md-pn-callout)');
+    if (!blockquotes.length) return;
 
-    document.querySelectorAll('blockquote').forEach((bq) => {
-      if (isExtensionUI(bq) || bq.classList.contains('md-pn-callout')) return;
+    blockquotes.forEach((bq) => {
+      if (isExtensionUI(bq)) return;
 
       const firstP = bq.querySelector(':scope > p');
       if (!firstP) return;
@@ -262,7 +293,7 @@
       const firstTextNode = firstP.firstChild;
       if (!firstTextNode || firstTextNode.nodeType !== Node.TEXT_NODE) return;
 
-      const match = regex.exec(firstTextNode.nodeValue || '');
+      const match = CALLOUT_RE.exec(firstTextNode.nodeValue || '');
       if (!match) return;
 
       const typeKey = match[1].toUpperCase();
@@ -289,29 +320,34 @@
     });
   }
 
-  /* ---------------- 3. Presentation / Slide Mode (Alt+P) ---------------- */
+  /* ==========================================================================
+     6. Presentation / Slide Mode (Alt+P)
+     ========================================================================== */
   function buildSlidesFromDom() {
     const root = document.querySelector('.markdown-body:not(.md-pn-slide-stage)') || document.body;
     const children = Array.from(root.children).filter((el) => !isExtensionUI(el));
-
     const hasHr = children.some((el) => el.tagName === 'HR');
     const result = [];
     let current = [];
 
-    children.forEach((el) => {
+    for (let i = 0; i < children.length; i++) {
+      const el = children[i];
       if (hasHr && el.tagName === 'HR') {
         if (current.length) {
           result.push(current);
           current = [];
         }
-        return;
+        continue;
       }
       if (!hasHr && el.tagName === 'H2' && current.length) {
         result.push(current);
         current = [];
       }
-      current.push(el.cloneNode(true));
-    });
+
+      const clone = el.cloneNode(true);
+      clone.querySelectorAll?.('.md-anchor-link, .md-qb-collapse-btn').forEach((n) => n.remove());
+      current.push(clone);
+    }
 
     if (current.length) result.push(current);
     return result;
@@ -324,14 +360,12 @@
     let bg = '';
     let fg = '';
 
-    for (const el of sources) {
-      const cs = window.getComputedStyle(el);
+    for (let i = 0; i < sources.length; i++) {
+      const cs = window.getComputedStyle(sources[i]);
       if (!bg && cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
         bg = cs.backgroundColor;
       }
-      if (!fg && cs.color) {
-        fg = cs.color;
-      }
+      if (!fg && cs.color) fg = cs.color;
     }
 
     const finalBg = bg || '#ffffff';
@@ -355,11 +389,12 @@
     const nextBtn = overlay.querySelector('[data-slide-act="next"]');
 
     if (stage) {
-      stage.innerHTML = '';
-      slides[slideIdx].forEach((node) => {
-        node.querySelectorAll?.('.md-anchor-link, .md-qb-collapse-btn').forEach((n) => n.remove());
-        stage.appendChild(node.cloneNode(true));
-      });
+      const frag = document.createDocumentFragment();
+      const slideNodes = slides[slideIdx];
+      for (let i = 0; i < slideNodes.length; i++) {
+        frag.appendChild(slideNodes[i].cloneNode(true));
+      }
+      stage.replaceChildren(frag);
       stage.scrollTop = 0;
     }
 
@@ -396,9 +431,7 @@
       </div>
     `;
 
-    ['mousedown', 'mouseup', 'dblclick'].forEach((ev) =>
-      overlay.addEventListener(ev, (e) => e.stopPropagation())
-    );
+    isolateEvents(overlay);
 
     overlay.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -445,7 +478,9 @@
     else openSlideMode();
   }
 
-  /* ---------------- HUD Injection ---------------- */
+  /* ==========================================================================
+     7. HUD Injection, Listeners & Lifecycle
+     ========================================================================== */
   function ensureHudControls() {
     const hud = document.getElementById(IDS.hud);
     const body = hud?.querySelector('.md-hud-body');
@@ -460,9 +495,7 @@
       <button type="button" class="md-hud-btn" data-action="pn-cmd" title="Quick Command Palette (Alt+K / Alt+/)" aria-label="Open Command Palette">${ICONS.cmd}</button>
     `;
 
-    ['mousedown', 'mouseup', 'dblclick'].forEach((ev) =>
-      group.addEventListener(ev, (e) => e.stopPropagation())
-    );
+    isolateEvents(group);
 
     group.addEventListener('click', (e) => {
       const btn = e.target.closest('.md-hud-btn');
@@ -478,7 +511,16 @@
     return true;
   }
 
-  /* ---------------- Listeners ---------------- */
+  function scheduleRefresh(delay = 90) {
+    clearTimeout(rehydrateTimer);
+    rehydrateTimer = setTimeout(() => {
+      if (document.getElementById(IDS.hud) && !document.getElementById(IDS.hudGroup)) {
+        ensureHudControls();
+      }
+      enhanceCallouts();
+    }, delay);
+  }
+
   function bindEvents() {
     document.addEventListener(
       'keydown',
@@ -533,23 +575,12 @@
       true
     );
 
-    window.addEventListener('vscode.markdown.updateContent', () => {
-      clearTimeout(rehydrateTimer);
-      rehydrateTimer = setTimeout(() => {
-        ensureHudControls();
-        enhanceCallouts();
-      }, 90);
-    });
+    window.addEventListener('vscode.markdown.updateContent', () => scheduleRefresh(90));
   }
 
   function startObserver() {
     if (bodyObserver || !document.body) return;
-    bodyObserver = new MutationObserver(() => {
-      if (document.getElementById(IDS.hud) && !document.getElementById(IDS.hudGroup)) {
-        ensureHudControls();
-      }
-      enhanceCallouts();
-    });
+    bodyObserver = new MutationObserver(() => scheduleRefresh(120));
     bodyObserver.observe(document.body, { childList: true, subtree: true });
   }
 

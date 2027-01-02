@@ -1,8 +1,13 @@
 (() => {
+  'use strict';
+
   if (window.__mdCumulativeStepperInitialized) return;
   window.__mdCumulativeStepperInitialized = true;
 
-  const IDS = {
+  /* ==========================================================================
+     1. Constants, Frozen Config & Precompiled Selectors
+     ========================================================================== */
+  const IDS = Object.freeze({
     track: 'md-reading-progress-track',
     bar: 'md-reading-progress',
     hud: 'md-floating-hud',
@@ -11,7 +16,7 @@
     fontMenu: 'md-font-menu',
     lightbox: 'md-lightbox',
     toast: 'md-toast',
-  };
+  });
 
   const STORAGE_PREFIX = 'md-stepper-v2:';
   const HIGHLIGHT_STORAGE_PREFIX = 'md-highlights-v1:';
@@ -20,123 +25,184 @@
   const THEME_MODE_KEY = 'md-theme-mode-v1';
   const FONT_FAMILY_KEY = 'md-font-family-v1';
 
-  const FONT_FAMILIES = [
-    {
+  const HL_CONTEXT_LEN = 32;
+  const HL_CLEAR_CONFIRM_MS = 3000;
+  const TOAST_MS = 1800;
+  const LB_MIN_ZOOM = 0.5;
+  const LB_MAX_ZOOM = 5;
+  const LB_STEP = 0.25;
+
+  const SKIP_TAGS = new Set([
+    'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'INPUT', 'TEXTAREA', 'SELECT', 'BUTTON',
+  ]);
+  const SKIP_IDS = new Set(Object.values(IDS));
+
+  const EXTENSION_UI_SELECTOR =
+    `#${IDS.track}, #${IDS.hud}, #${IDS.fontMenu}, #${IDS.tocDrawer}, #${IDS.tocOverlay}, ` +
+    `#${IDS.lightbox}, #${IDS.toast}, .md-code-header, .md-code-lang, .md-code-dot, ` +
+    `.md-code-lang-text, .md-code-actions, .md-anchor-link`;
+  const LIST_SELECTOR = 'ol:not(.toc ol), ul:not(.toc ul)';
+  const ACTIVE_LI_SELECTOR = 'ol:not(.toc ol) > li.is-active, ul:not(.toc ul) > li.is-active';
+  const MOUSEUP_SKIP_SELECTOR =
+    'input, textarea, select, button, .md-code-header, .md-code-actions, .md-anchor-link';
+  const FORM_CONTROL_SELECTOR = 'input, textarea, select, button';
+  const CODE_HIGHLIGHT_CHECK_SELECTOR =
+    '[class*="hljs-"], [class*="token"], [style*="color"], .md-tok-kw';
+
+  const SLUG_STRIP_RE = /[^\w\s-]/g;
+  const SLUG_SPACE_RE = /\s+/g;
+  const LANG_CLASS_RE = /(?:language-|lang-)([a-z0-9+#_-]+)/i;
+  const NEWLINE_RE = /\r?\n/;
+  const HTML_ESCAPE_RE = /[&<>"]/g;
+  const HTML_ESCAPE_MAP = Object.freeze({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+  });
+
+  // Order matters:
+  // 1. comments, 2. strings, 3. HCL block/meta keywords,
+  // 4. property keys before '=' (so null = ... highlights as a property, not a literal, while == / => stay intact),
+  // 5. literals (true/false/null), 6. numbers, 7. function calls, 8. operators, 9. dot attributes
+  const HCL_HIGHLIGHT_RE =
+    /(#[^\r\n]*|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*")|\b(resource|data|variable|output|locals|module|provider|terraform|required_providers|required_version|backend|dynamic|content|for_each|count|depends_on|lifecycle|provisioner|connection|moved|removed|import|check|assert|for|in|if|else|endif|try)\b|\b([a-zA-Z_][\w-]*)(?=\s*=(?![=>]))|\b(true|false|null)\b|\b(\d+(?:\.\d+)?)\b|\b([a-zA-Z_][\w-]*)(?=\s*\()|([=+\-*/!<>?:]+)|(\.[a-zA-Z_][\w-]*)/g;
+
+  const LANG_ALIASES = Object.freeze({
+    tf: 'terraform',
+    terraform: 'terraform',
+    hcl: 'hcl',
+    sh: 'bash',
+    shell: 'bash',
+    zsh: 'bash',
+    bash: 'bash',
+    ps1: 'powershell',
+    pwsh: 'powershell',
+    powershell: 'powershell',
+    js: 'javascript',
+    jsx: 'jsx',
+    javascript: 'javascript',
+    ts: 'typescript',
+    tsx: 'tsx',
+    typescript: 'typescript',
+    py: 'python',
+    python: 'python',
+    yml: 'yaml',
+    yaml: 'yaml',
+    md: 'markdown',
+    markdown: 'markdown',
+    txt: 'text',
+    plaintext: 'text',
+    dockerfile: 'docker',
+    docker: 'docker',
+  });
+
+  const FONT_FAMILIES = Object.freeze([
+    Object.freeze({
       id: 'system',
       label: 'System Default',
       tag: 'Native',
       stack: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif',
       googleFont: null,
-    },
-    {
+    }),
+    Object.freeze({
       id: 'inter',
       label: 'Inter',
       tag: 'UI Sans',
       stack: '"Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif',
       googleFont: 'Inter:wght@400;500;600;700;800',
-    },
-    {
+    }),
+    Object.freeze({
       id: 'jakarta',
       label: 'Plus Jakarta Sans',
       tag: 'Modern',
       stack: '"Plus Jakarta Sans", "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif',
       googleFont: 'Plus+Jakarta+Sans:wght@400;500;600;700;800',
-    },
-    {
+    }),
+    Object.freeze({
       id: 'dmsans',
       label: 'DM Sans',
       tag: 'Minimal',
       stack: '"DM Sans", "Bahnschrift", "Helvetica Neue", Arial, sans-serif',
       googleFont: 'DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600',
-    },
-    {
+    }),
+    Object.freeze({
       id: 'sourcesans',
       label: 'Source Sans 3',
       tag: 'Reading',
       stack: '"Source Sans 3", "Source Sans Pro", "Calibri", "Verdana", sans-serif',
       googleFont: 'Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600',
-    },
-    {
+    }),
+    Object.freeze({
       id: 'merriweather',
       label: 'Merriweather',
       tag: 'Serif',
       stack: '"Merriweather", "Georgia", "Cambria", "Times New Roman", serif',
       googleFont: 'Merriweather:ital,wght@0,400;0,700;0,900;1,400;1,700',
-    },
-    {
+    }),
+    Object.freeze({
       id: 'lora',
       label: 'Lora',
       tag: 'Book Serif',
       stack: '"Lora", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif',
       googleFont: 'Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600',
-    },
-    {
+    }),
+    Object.freeze({
       id: 'nunito',
       label: 'Nunito',
       tag: 'Rounded',
       stack: '"Nunito", "Segoe UI Variable Display", "Century Gothic", "Trebuchet MS", sans-serif',
       googleFont: 'Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400',
-    },
-    {
+    }),
+    Object.freeze({
       id: 'jetbrains',
       label: 'JetBrains Mono',
       tag: 'Mono',
       stack: '"JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace',
       googleFont: 'JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400',
-    },
-    {
+    }),
+    Object.freeze({
       id: 'poppins',
       label: 'Poppins',
       tag: 'Geometric',
       stack: '"Poppins", "Montserrat", "Century Gothic", "Segoe UI", sans-serif',
       googleFont: 'Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600',
-    },
-  ];
+    }),
+  ]);
 
-  const HL_CONTEXT_LEN = 32;
-  const HL_CLEAR_CONFIRM_MS = 3000;
+  const ICONS = Object.freeze({
+    highlighter:
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="m9 11-6 6v3h9l3-3"/>' +
+        '<path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>' +
+      '</svg>',
+    eraser:
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/>' +
+        '<path d="M22 21H7"/>' +
+        '<path d="m5 11 9 9"/>' +
+      '</svg>',
+    copy:
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>' +
+        '<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>' +
+      '</svg>',
+    check:
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<polyline points="20 6 9 17 4 12"/>' +
+      '</svg>',
+    wrap:
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M3 6h18"/>' +
+        '<path d="M3 12h15a3 3 0 1 1 0 6h-4"/>' +
+        '<polyline points="16 16 14 18 16 20"/>' +
+        '<path d="M3 18h7"/>' +
+      '</svg>',
+  });
 
-  const HIGHLIGHTER_ICON_SVG = `
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="m9 11-6 6v3h9l3-3"/>
-      <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>
-    </svg>
-  `;
-
-  const ERASER_ICON_SVG = `
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/>
-      <path d="M22 21H7"/>
-      <path d="m5 11 9 9"/>
-    </svg>
-  `;
-
-  const COPY_ICON_SVG = `
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-    </svg>
-  `;
-
-  const CHECK_ICON_SVG = `
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <polyline points="20 6 9 17 4 12"/>
-    </svg>
-  `;
-
-  const WRAP_ICON_SVG = `
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M3 6h18"/>
-      <path d="M3 12h15a3 3 0 1 1 0 6h-4"/>
-      <polyline points="16 16 14 18 16 20"/>
-      <path d="M3 18h7"/>
-    </svg>
-  `;
-
-  const LB_MIN_ZOOM = 0.5;
-  const LB_MAX_ZOOM = 5;
-  const LB_STEP = 0.25;
-
+  /* ==========================================================================
+     2. Runtime State
+     ========================================================================== */
   const lbState = {
     zoom: 1,
     panX: 0,
@@ -171,12 +237,11 @@
   let highlightsCacheKey = null;
   let highlightsCache = null;
 
-  /* ==========================================================
-     Utilities
-     ========================================================== */
-  function clamp(val, min, max) {
-    return Math.min(max, Math.max(min, val));
-  }
+  /* ==========================================================================
+     3. Utilities
+     ========================================================================== */
+  const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
+  const escapeHtmlForCode = (str) => str.replace(HTML_ESCAPE_RE, (ch) => HTML_ESCAPE_MAP[ch]);
 
   function hashString(str) {
     let h = 2166136261;
@@ -189,11 +254,14 @@
 
   function getHeadingCleanText(headingEl) {
     if (!headingEl) return '';
-    return Array.from(headingEl.childNodes)
-      .filter((n) => !(n.nodeType === 1 && n.classList.contains('md-anchor-link')))
-      .map((n) => n.textContent)
-      .join('')
-      .trim();
+    const parts = [];
+    const nodes = headingEl.childNodes;
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (n.nodeType === 1 && n.classList.contains('md-anchor-link')) continue;
+      parts.push(n.textContent);
+    }
+    return parts.join('').trim();
   }
 
   function getStorageKey() {
@@ -213,23 +281,14 @@
   function isExtensionUI(node) {
     if (!node) return false;
     const el = node.nodeType === 1 ? node : node.parentElement;
-    if (!el) return false;
-    return Boolean(
-      el.closest(
-        `#${IDS.track}, #${IDS.hud}, #${IDS.fontMenu}, #${IDS.tocDrawer}, #${IDS.tocOverlay}, #${IDS.lightbox}, #${IDS.toast}, .md-code-header, .md-code-lang, .md-code-dot, .md-code-lang-text, .md-code-actions, .md-anchor-link`
-      )
-    );
+    return Boolean(el?.closest && el.closest(EXTENSION_UI_SELECTOR));
   }
 
   function getScrollContainer() {
-    const candidates = [
-      document.scrollingElement,
-      document.documentElement,
-      document.body,
-    ].filter(Boolean);
-
-    for (const el of candidates) {
-      if (el.scrollHeight - el.clientHeight > 20) return el;
+    const candidates = [document.scrollingElement, document.documentElement, document.body];
+    for (let i = 0; i < candidates.length; i++) {
+      const el = candidates[i];
+      if (el && el.scrollHeight - el.clientHeight > 20) return el;
     }
     return document.scrollingElement || document.documentElement;
   }
@@ -266,50 +325,39 @@
 
   function slugify(text) {
     return (
-      text
-        .toLowerCase()
-        .replace(/[^\w\s-]/g, '')
-        .trim()
-        .replace(/\s+/g, '-') || 'section'
+      text.toLowerCase().replace(SLUG_STRIP_RE, '').trim().replace(SLUG_SPACE_RE, '-') || 'section'
     );
   }
 
   function estimateReadingMinutes() {
     const text = (document.body.innerText || '').trim();
-    const words = text ? text.split(/\s+/).length : 0;
+    const words = text ? text.split(SLUG_SPACE_RE).length : 0;
     return Math.max(1, Math.round(words / 200));
   }
 
-  /* ==========================================================
-     Toast Notification
-     ========================================================== */
   function showToast(message) {
     let toast = document.getElementById(IDS.toast);
-    if (!toast) {
+    if (!toast && document.body) {
       toast = document.createElement('div');
       toast.id = IDS.toast;
       toast.setAttribute('role', 'status');
       toast.setAttribute('aria-live', 'polite');
       document.body.appendChild(toast);
     }
-
+    if (!toast) return;
     toast.textContent = message;
     toast.classList.add('is-visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toast.classList.remove('is-visible');
-    }, 1800);
+    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), TOAST_MS);
   }
 
-  /* ==========================================================
-     Top Reading Progress Bar
-     ========================================================== */
+  /* ==========================================================================
+     4. Progress Bar, Headings, Anchors & Scroll Spy
+     ========================================================================== */
   function ensureProgressBar() {
     let track = document.getElementById(IDS.track);
     let bar = document.getElementById(IDS.bar);
     if (track && bar) return bar;
-
-    const mins = 1;
 
     track = document.createElement('div');
     track.id = IDS.track;
@@ -322,10 +370,10 @@
     bar.setAttribute('aria-valuemin', '0');
     bar.setAttribute('aria-valuemax', '100');
     bar.setAttribute('aria-valuenow', '0');
-    bar.dataset.readMinutes = String(mins);
+    bar.dataset.readMinutes = '1';
 
     track.addEventListener('click', (e) => {
-      const ratio = Math.min(1, Math.max(0, e.clientX / window.innerWidth));
+      const ratio = clamp(e.clientX / window.innerWidth, 0, 1);
       const el = getScrollContainer();
       const maxScroll = el
         ? Math.max(0, el.scrollHeight - el.clientHeight)
@@ -355,22 +403,24 @@
     const maxScroll = el
       ? Math.max(1, el.scrollHeight - el.clientHeight)
       : Math.max(1, (document.body?.scrollHeight || 1) - window.innerHeight);
-
-    return Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100));
+    return clamp((scrollTop / maxScroll) * 100, 0, 100);
   }
 
-  /* ==========================================================
-     Headings, Anchors & Scroll Spy
-     ========================================================== */
   function getContentHeadings() {
-    return Array.from(document.querySelectorAll('h1, h2, h3')).filter(
-      (h) => !isExtensionUI(h)
-    );
+    const all = document.querySelectorAll('h1, h2, h3');
+    const out = [];
+    for (let i = 0; i < all.length; i++) {
+      if (!isExtensionUI(all[i])) out.push(all[i]);
+    }
+    return out;
   }
 
   function enhanceHeadings() {
     const usedIds = new Set();
-    getContentHeadings().forEach((h) => {
+    const headings = getContentHeadings();
+
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i];
       if (!h.id) {
         const base = slugify(h.textContent || 'section');
         let candidate = base;
@@ -382,7 +432,7 @@
       }
       usedIds.add(h.id);
 
-      if (h.querySelector('.md-anchor-link')) return;
+      if (h.querySelector('.md-anchor-link')) continue;
 
       const a = document.createElement('a');
       a.className = 'md-anchor-link';
@@ -410,7 +460,7 @@
       });
 
       h.appendChild(a);
-    });
+    }
   }
 
   function updateSectionSpy() {
@@ -418,21 +468,19 @@
     if (!headings.length) return;
 
     let current = headings[0];
-    for (const h of headings) {
-      if (h.getBoundingClientRect().top <= 115) {
-        current = h;
-      } else {
-        break;
-      }
+    for (let i = 0; i < headings.length; i++) {
+      if (headings[i].getBoundingClientRect().top <= 115) current = headings[i];
+      else break;
     }
 
-    headings.forEach((h) => h.classList.toggle('is-current-section', h === current));
+    for (let i = 0; i < headings.length; i++) {
+      headings[i].classList.toggle('is-current-section', headings[i] === current);
+    }
 
     const tocLinks = document.querySelectorAll(`#${IDS.tocDrawer} .md-toc-item`);
-    tocLinks.forEach((link) => {
-      const active = current && link.dataset.targetId === current.id;
-      link.classList.toggle('is-active-toc', Boolean(active));
-    });
+    for (let i = 0; i < tocLinks.length; i++) {
+      tocLinks[i].classList.toggle('is-active-toc', Boolean(current && tocLinks[i].dataset.targetId === current.id));
+    }
   }
 
   function jumpHeading(direction) {
@@ -440,17 +488,13 @@
     if (!headings.length) return;
 
     const currentIdx = headings.findIndex((h) => h.classList.contains('is-current-section'));
-    const nextIdx =
-      currentIdx === -1
-        ? 0
-        : Math.min(headings.length - 1, Math.max(0, currentIdx + direction));
-
+    const nextIdx = currentIdx === -1 ? 0 : clamp(currentIdx + direction, 0, headings.length - 1);
     headings[nextIdx].scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  /* ==========================================================
-     Night / White Theme Switcher (Persisted in localStorage)
-     ========================================================== */
+  /* ==========================================================================
+     5. Theme & Font Family Switchers (Persisted in localStorage)
+     ========================================================================== */
   function loadThemeMode() {
     try {
       return localStorage.getItem(THEME_MODE_KEY) === 'dark' ? 'dark' : 'light';
@@ -463,9 +507,7 @@
     const nextTheme = theme === 'dark' ? 'dark' : 'light';
     const isDark = nextTheme === 'dark';
     const root = document.documentElement;
-    const classChanged = Boolean(
-      root && root.classList.contains('md-theme-dark') !== isDark
-    );
+    const classChanged = Boolean(root && root.classList.contains('md-theme-dark') !== isDark);
 
     currentTheme = nextTheme;
 
@@ -511,29 +553,36 @@
   }
 
   function toggleTheme() {
-    applyTheme(currentTheme === 'dark' ? 'light' : 'dark', {
-      persist: true,
-      notify: true,
-    });
+    applyTheme(currentTheme === 'dark' ? 'light' : 'dark', { persist: true, notify: true });
   }
 
-  /* ==========================================================
-     Font Family Switcher (10 Fonts incl. Poppins, Persisted)
-     ========================================================== */
   function getFontConfig(fontId) {
-    return FONT_FAMILIES.find((f) => f.id === fontId) || FONT_FAMILIES[0];
+    for (let i = 0; i < FONT_FAMILIES.length; i++) {
+      if (FONT_FAMILIES[i].id === fontId) return FONT_FAMILIES[i];
+    }
+    return FONT_FAMILIES[0];
   }
 
   function loadFontFamily() {
     try {
       const saved = localStorage.getItem(FONT_FAMILY_KEY);
-      if (saved && FONT_FAMILIES.some((f) => f.id === saved)) {
-        return saved;
-      }
+      if (saved && FONT_FAMILIES.some((f) => f.id === saved)) return saved;
     } catch {
       // Ignore storage restrictions
     }
     return 'system';
+  }
+
+  function appendGoogleFontLink(id, familiesQuery) {
+    if (document.getElementById(id) || !familiesQuery) return;
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.href = `https://fonts.googleapis.com/css2?${familiesQuery}&display=swap`;
+    link.addEventListener('load', () => {
+      document.fonts?.ready?.then(scheduleProgressUpdate).catch(() => {});
+    });
+    document.head.appendChild(link);
   }
 
   function ensureGoogleFontStylesheet(fontOrAll) {
@@ -542,60 +591,33 @@
       if (fontOrAll === 'all') {
         if (allGoogleFontsRequested) return;
         allGoogleFontsRequested = true;
-        const linkId = 'md-gf-all-fonts';
-        if (document.getElementById(linkId)) return;
-
-        const familiesQuery = FONT_FAMILIES
-          .filter((f) => f.googleFont)
+        const query = FONT_FAMILIES.filter((f) => f.googleFont)
           .map((f) => `family=${f.googleFont}`)
           .join('&');
-        if (!familiesQuery) return;
-
-        const link = document.createElement('link');
-        link.id = linkId;
-        link.rel = 'stylesheet';
-        link.href = `https://fonts.googleapis.com/css2?${familiesQuery}&display=swap`;
-        link.addEventListener('load', () => {
-          document.fonts?.ready?.then(() => scheduleProgressUpdate()).catch(() => {});
-        });
-        document.head.appendChild(link);
-        FONT_FAMILIES.forEach((f) => {
-          if (f.googleFont) loadedGoogleFonts.add(f.id);
-        });
+        appendGoogleFontLink('md-gf-all-fonts', query);
+        for (let i = 0; i < FONT_FAMILIES.length; i++) {
+          if (FONT_FAMILIES[i].googleFont) loadedGoogleFonts.add(FONT_FAMILIES[i].id);
+        }
         return;
       }
 
-      const font = fontOrAll;
-      if (!font || !font.googleFont) return;
-      if (allGoogleFontsRequested || loadedGoogleFonts.has(font.id)) return;
-
-      loadedGoogleFonts.add(font.id);
-      const linkId = `md-gf-font-${font.id}`;
-      if (document.getElementById(linkId)) return;
-
-      const link = document.createElement('link');
-      link.id = linkId;
-      link.rel = 'stylesheet';
-      link.href = `https://fonts.googleapis.com/css2?family=${font.googleFont}&display=swap`;
-      link.addEventListener('load', () => {
-        document.fonts?.ready?.then(() => scheduleProgressUpdate()).catch(() => {});
-      });
-      document.head.appendChild(link);
+      if (!fontOrAll || !fontOrAll.googleFont) return;
+      if (allGoogleFontsRequested || loadedGoogleFonts.has(fontOrAll.id)) return;
+      loadedGoogleFonts.add(fontOrAll.id);
+      appendGoogleFontLink(`md-gf-font-${fontOrAll.id}`, `family=${fontOrAll.googleFont}`);
     } catch {
       // Ignore blocked external stylesheet requests under strict CSP / offline mode
     }
   }
 
   function updateHudFontButton() {
-    const hud = document.getElementById(IDS.hud);
-    const fontBtn = hud?.querySelector('[data-action="font-toggle"]');
+    const fontBtn = document.getElementById(IDS.hud)?.querySelector('[data-action="font-toggle"]');
     if (!fontBtn) return;
 
     const font = getFontConfig(currentFontId);
-    const isCustom = font.id !== 'system';
     const isOpen = Boolean(document.getElementById(IDS.fontMenu)?.classList.contains('is-open'));
 
-    fontBtn.classList.toggle('has-custom-font', isCustom);
+    fontBtn.classList.toggle('has-custom-font', font.id !== 'system');
     fontBtn.classList.toggle('is-font-menu-open', isOpen);
     fontBtn.setAttribute('aria-expanded', String(isOpen));
     fontBtn.title = `Font: ${font.label} (Alt+F menu, Alt+Shift+F cycle)`;
@@ -606,11 +628,12 @@
     const menu = document.getElementById(IDS.fontMenu);
     if (!menu) return;
 
-    menu.querySelectorAll('.md-font-option').forEach((btn) => {
-      const active = btn.dataset.fontId === currentFontId;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-checked', String(active));
-    });
+    const btns = menu.querySelectorAll('.md-font-option');
+    for (let i = 0; i < btns.length; i++) {
+      const active = btns[i].dataset.fontId === currentFontId;
+      btns[i].classList.toggle('is-active', active);
+      btns[i].setAttribute('aria-checked', String(active));
+    }
   }
 
   function applyFont(fontId, { persist = true, notify = false } = {}) {
@@ -618,10 +641,8 @@
     currentFontId = font.id;
 
     const root = document.documentElement;
-    if (root) {
-      if (root.getAttribute('data-md-font') !== font.id) {
-        root.setAttribute('data-md-font', font.id);
-      }
+    if (root && root.getAttribute('data-md-font') !== font.id) {
+      root.setAttribute('data-md-font', font.id);
     }
 
     ensureGoogleFontStylesheet(font);
@@ -637,7 +658,7 @@
     }
 
     scheduleProgressUpdate();
-    document.fonts?.ready?.then(() => scheduleProgressUpdate()).catch(() => {});
+    document.fonts?.ready?.then(scheduleProgressUpdate).catch(() => {});
 
     if (notify) {
       const idx = FONT_FAMILIES.findIndex((f) => f.id === font.id) + 1;
@@ -720,12 +741,10 @@
 
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        const nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % options.length;
-        options[nextIdx].focus();
+        options[currentIdx === -1 ? 0 : (currentIdx + 1) % options.length].focus();
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        const prevIdx = currentIdx === -1 ? options.length - 1 : (currentIdx - 1 + options.length) % options.length;
-        options[prevIdx].focus();
+        options[currentIdx === -1 ? options.length - 1 : (currentIdx - 1 + options.length) % options.length].focus();
       } else if (e.key === 'Home') {
         e.preventDefault();
         options[0].focus();
@@ -742,12 +761,10 @@
 
   function toggleFontMenu(forceState) {
     const menu = ensureFontMenu();
-    const willOpen =
-      typeof forceState === 'boolean' ? forceState : !menu.classList.contains('is-open');
+    const willOpen = typeof forceState === 'boolean' ? forceState : !menu.classList.contains('is-open');
 
     if (willOpen) {
-      const drawer = document.getElementById(IDS.tocDrawer);
-      if (drawer?.classList.contains('is-open')) {
+      if (document.getElementById(IDS.tocDrawer)?.classList.contains('is-open')) {
         toggleTocDrawer(false);
       }
       ensureGoogleFontStylesheet('all');
@@ -765,9 +782,9 @@
     }
   }
 
-  /* ==========================================================
-     Floating Collapsible HUD & Auto TOC Drawer
-     ========================================================== */
+  /* ==========================================================================
+     6. Floating Collapsible HUD & Auto TOC Drawer
+     ========================================================================== */
   function setHudCollapsed(hud, collapsed, persist = true) {
     hud.classList.toggle('is-collapsed', collapsed);
     const toggleBtn = hud.querySelector('[data-action="toggle-hud"]');
@@ -775,17 +792,11 @@
       toggleBtn.textContent = collapsed ? '‹' : '›';
       toggleBtn.title = collapsed ? 'Show toolbar' : 'Hide toolbar to side';
       toggleBtn.setAttribute('aria-expanded', String(!collapsed));
-      toggleBtn.setAttribute(
-        'aria-label',
-        collapsed ? 'Show toolbar' : 'Hide toolbar to side'
-      );
+      toggleBtn.setAttribute('aria-label', collapsed ? 'Show toolbar' : 'Hide toolbar to side');
     }
 
-    if (collapsed) {
-      const fontMenu = document.getElementById(IDS.fontMenu);
-      if (fontMenu?.classList.contains('is-open')) {
-        toggleFontMenu(false);
-      }
+    if (collapsed && document.getElementById(IDS.fontMenu)?.classList.contains('is-open')) {
+      toggleFontMenu(false);
     }
 
     if (persist) {
@@ -808,8 +819,8 @@
         <span class="md-hud-stat" data-role="progress-stat">0% • 1m</span>
         <span class="md-hud-steps" data-role="steps-stat" title="Active list items"></span>
         <span class="md-hud-hl-count" data-role="hl-stat" title="Saved highlights"></span>
-        <button type="button" class="md-hud-btn" data-action="hl-toggle" title="Auto-Highlight ON (Alt+H to pause)" aria-label="Toggle Auto-Highlight" aria-pressed="true">${HIGHLIGHTER_ICON_SVG}</button>
-        <button type="button" class="md-hud-btn" data-action="hl-clear" title="No highlights to clean" aria-label="Clean all highlights" disabled>${ERASER_ICON_SVG}</button>
+        <button type="button" class="md-hud-btn" data-action="hl-toggle" title="Auto-Highlight ON (Alt+H to pause)" aria-label="Toggle Auto-Highlight" aria-pressed="true">${ICONS.highlighter}</button>
+        <button type="button" class="md-hud-btn" data-action="hl-clear" title="No highlights to clean" aria-label="Clean all highlights" disabled>${ICONS.eraser}</button>
         <span class="md-hud-divider" aria-hidden="true"></span>
         <button type="button" class="md-hud-btn md-hud-font-btn" data-action="font-toggle" title="Switch Font Family (Alt+F)" aria-label="Switch Font Family" aria-haspopup="menu" aria-expanded="false">Aa</button>
         <button type="button" class="md-hud-btn" data-action="toc" title="Toggle Outline (Alt+T)" aria-label="Toggle Table of Contents">≡</button>
@@ -827,26 +838,17 @@
       e.stopPropagation();
 
       const action = btn.dataset.action;
-      if (action === 'toggle-hud') {
-        setHudCollapsed(hud, !hud.classList.contains('is-collapsed'));
-      } else if (action === 'hl-toggle') {
-        setHighlightMode(!hlAutoEnabled);
-      } else if (action === 'hl-clear') {
-        handleClearHighlightsClick();
-      } else if (action === 'font-toggle') {
-        toggleFontMenu();
-      } else if (action === 'toc') {
-        toggleTocDrawer();
-      } else if (action === 'prev') {
-        jumpHeading(-1);
-      } else if (action === 'next') {
-        jumpHeading(1);
-      } else if (action === 'reset') {
+      if (action === 'toggle-hud') setHudCollapsed(hud, !hud.classList.contains('is-collapsed'));
+      else if (action === 'hl-toggle') setHighlightMode(!hlAutoEnabled);
+      else if (action === 'hl-clear') handleClearHighlightsClick();
+      else if (action === 'font-toggle') toggleFontMenu();
+      else if (action === 'toc') toggleTocDrawer();
+      else if (action === 'prev') jumpHeading(-1);
+      else if (action === 'next') jumpHeading(1);
+      else if (action === 'reset') {
         clearAllActive();
         showToast('List steps reset');
-      } else if (action === 'top') {
-        scrollToTop();
-      }
+      } else if (action === 'top') scrollToTop();
     });
 
     let savedCollapsed = false;
@@ -864,10 +866,7 @@
 
   function updateHudStepStats() {
     const hud = ensureFloatingHUD();
-    const activeCount = document.querySelectorAll(
-      'ol:not(.toc ol) > li.is-active, ul:not(.toc ul) > li.is-active'
-    ).length;
-
+    const activeCount = document.querySelectorAll(ACTIVE_LI_SELECTOR).length;
     const statEl = hud.querySelector('[data-role="steps-stat"]');
     const resetBtn = hud.querySelector('[data-action="reset"]');
 
@@ -891,13 +890,8 @@
     const clearBtn = hud.querySelector('[data-action="hl-clear"]');
 
     if (statEl) {
-      if (count > 0) {
-        statEl.textContent = `${count} HL`;
-        statEl.classList.add('is-visible');
-      } else {
-        statEl.textContent = '';
-        statEl.classList.remove('is-visible');
-      }
+      statEl.textContent = count > 0 ? `${count} HL` : '';
+      statEl.classList.toggle('is-visible', count > 0);
     }
 
     if (toggleBtn) {
@@ -921,7 +915,7 @@
         clearBtn.title = 'Click again to clean ALL highlights (Esc to cancel)';
       } else {
         if (clearBtn.dataset.mode !== 'eraser') {
-          clearBtn.innerHTML = ERASER_ICON_SVG;
+          clearBtn.innerHTML = ICONS.eraser;
           clearBtn.dataset.mode = 'eraser';
         }
         clearBtn.title =
@@ -960,11 +954,11 @@
       const q = searchInput.value.trim().toLowerCase();
       const items = drawer.querySelectorAll('.md-toc-item');
       let visible = 0;
-      items.forEach((item) => {
-        const match = !q || item.textContent.toLowerCase().includes(q);
-        item.style.display = match ? '' : 'none';
+      for (let i = 0; i < items.length; i++) {
+        const match = !q || items[i].textContent.toLowerCase().includes(q);
+        items[i].style.display = match ? '' : 'none';
         if (match) visible++;
-      });
+      }
 
       let emptyEl = drawer.querySelector('.md-toc-empty');
       if (visible === 0) {
@@ -996,15 +990,14 @@
     }
 
     const frag = document.createDocumentFragment();
-    headings.forEach((h) => {
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i];
       const level = Number(h.tagName.replace('H', '')) || 1;
-      const cleanText = getHeadingCleanText(h);
-
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `md-toc-item md-toc-level-${level}`;
       btn.dataset.targetId = h.id;
-      btn.textContent = cleanText;
+      btn.textContent = getHeadingCleanText(h);
 
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1013,7 +1006,7 @@
       });
 
       frag.appendChild(btn);
-    });
+    }
 
     list.appendChild(frag);
     updateSectionSpy();
@@ -1022,35 +1015,26 @@
   function toggleTocDrawer(forceState) {
     const drawer = ensureTocDrawer();
     const overlay = document.getElementById(IDS.tocOverlay);
-    const willOpen =
-      typeof forceState === 'boolean' ? forceState : !drawer.classList.contains('is-open');
+    const willOpen = typeof forceState === 'boolean' ? forceState : !drawer.classList.contains('is-open');
 
     if (willOpen) {
-      const fontMenu = document.getElementById(IDS.fontMenu);
-      if (fontMenu?.classList.contains('is-open')) {
+      if (document.getElementById(IDS.fontMenu)?.classList.contains('is-open')) {
         toggleFontMenu(false);
       }
-      if (!drawer.querySelector('.md-toc-list')?.children.length) {
-        rebuildTocList();
-      }
+      if (!drawer.querySelector('.md-toc-list')?.children.length) rebuildTocList();
     }
+
     drawer.classList.toggle('is-open', willOpen);
     overlay?.classList.toggle('is-open', willOpen);
 
     if (willOpen) {
-  drawer.querySelectorAll('.md-toc-item').forEach((item) => {
-    item.style.display = '';
-  });
-  drawer.querySelector('.md-toc-empty')?.remove();
-
-  const input = drawer.querySelector('input[type="search"], input');
-  input?.focus();
+      const items = drawer.querySelectorAll('.md-toc-item');
+      for (let i = 0; i < items.length; i++) items[i].style.display = '';
+      drawer.querySelector('.md-toc-empty')?.remove();
+      drawer.querySelector('input[type="search"], input')?.focus();
     }
   }
 
-  /* ==========================================================
-     Progress & Scroll Updates
-     ========================================================== */
   function updateProgressBar() {
     rafId = null;
     const bar = ensureProgressBar();
@@ -1082,9 +1066,9 @@
     rafId = window.requestAnimationFrame(updateProgressBar);
   }
 
-  /* ==========================================================
-     Permanent Theme-Matched Text Highlighter (Persisted in localStorage)
-     ========================================================== */
+  /* ==========================================================================
+     7. Permanent Theme-Matched Text Highlighter (Persisted in localStorage)
+     ========================================================================== */
   function withHighlightMutationLock(fn) {
     isApplyingHighlights = true;
     try {
@@ -1097,8 +1081,7 @@
 
   function loadHighlightMode() {
     try {
-      const saved = localStorage.getItem(HIGHLIGHT_MODE_KEY);
-      return saved !== '0';
+      return localStorage.getItem(HIGHLIGHT_MODE_KEY) !== '0';
     } catch {
       return true;
     }
@@ -1121,19 +1104,12 @@
 
   function loadHighlights() {
     const key = getHighlightStorageKey();
-    if (highlightsCacheKey === key && highlightsCache !== null) {
-      return highlightsCache;
-    }
+    if (highlightsCacheKey === key && highlightsCache !== null) return highlightsCache;
     try {
       const raw = localStorage.getItem(key);
-      if (!raw) {
-        highlightsCacheKey = key;
-        highlightsCache = [];
-        return highlightsCache;
-      }
-      const parsed = JSON.parse(raw);
       highlightsCacheKey = key;
-      highlightsCache = Array.isArray(parsed) ? parsed : [];
+      highlightsCache = raw ? (JSON.parse(raw) || []) : [];
+      if (!Array.isArray(highlightsCache)) highlightsCache = [];
       return highlightsCache;
     } catch {
       return [];
@@ -1145,27 +1121,19 @@
     highlightsCacheKey = key;
     highlightsCache = list;
     try {
-      if (!list.length) {
-        localStorage.removeItem(key);
-      } else {
-        localStorage.setItem(key, JSON.stringify(list));
-      }
+      if (!list.length) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(list));
     } catch {
       // Ignore storage restrictions in sandboxed webviews
     }
   }
 
-  function generateHighlightId() {
-    return `hl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-  }
-
-  const SKIP_TAGS = new Set([
-    'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'INPUT', 'TEXTAREA', 'SELECT', 'BUTTON',
-  ]);
-  const SKIP_IDS = new Set(Object.values(IDS));
+  const generateHighlightId = () =>
+    `hl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
   function collectContentTextEntries() {
     const entries = [];
+    const parts = [];
     let cursor = 0;
 
     const walker = document.createTreeWalker(
@@ -1194,20 +1162,17 @@
 
     let current;
     while ((current = walker.nextNode())) {
-      const len = current.nodeValue.length;
-      entries.push({ node: current, start: cursor, end: cursor + len });
-      cursor += len;
+      const val = current.nodeValue;
+      entries.push({ node: current, start: cursor, end: cursor + val.length });
+      parts.push(val);
+      cursor += val.length;
     }
 
-    return {
-      entries,
-      fullText: entries.map((e) => e.node.nodeValue).join(''),
-    };
+    return { entries, fullText: parts.join('') };
   }
 
   function isNodeAfterOrAt(node, ref) {
-    if (node === ref) return true;
-    if (ref.contains(node)) return true;
+    if (node === ref || ref.contains(node)) return true;
     return Boolean(ref.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
   }
 
@@ -1220,24 +1185,31 @@
     if (!entries.length) return 0;
 
     if (container.nodeType === Node.TEXT_NODE) {
-      const exact = entries.find((e) => e.node === container);
-      if (exact) {
-        return exact.start + clamp(offset, 0, exact.node.nodeValue.length);
+      for (let i = 0; i < entries.length; i++) {
+        if (entries[i].node === container) {
+          return entries[i].start + clamp(offset, 0, entries[i].node.nodeValue.length);
+        }
       }
-      const next = entries.find((e) => isStrictlyAfter(e.node, container));
-      return next ? next.start : fullLen;
+      for (let i = 0; i < entries.length; i++) {
+        if (isStrictlyAfter(entries[i].node, container)) return entries[i].start;
+      }
+      return fullLen;
     }
 
     if (container.nodeType === Node.ELEMENT_NODE) {
       const childCount = container.childNodes.length;
       if (offset < childCount) {
         const ref = container.childNodes[offset];
-        const found = entries.find((e) => isNodeAfterOrAt(e.node, ref));
-        return found ? found.start : fullLen;
+        for (let i = 0; i < entries.length; i++) {
+          if (isNodeAfterOrAt(entries[i].node, ref)) return entries[i].start;
+        }
+        return fullLen;
       }
       const targetRef = childCount > 0 ? container.childNodes[childCount - 1] : container;
-      const next = entries.find((e) => isStrictlyAfter(e.node, targetRef));
-      return next ? next.start : fullLen;
+      for (let i = 0; i < entries.length; i++) {
+        if (isStrictlyAfter(entries[i].node, targetRef)) return entries[i].start;
+      }
+      return fullLen;
     }
 
     return fullLen;
@@ -1272,19 +1244,13 @@
       );
 
       for (let i = 1; i <= Math.min(prefix.length, actualPrefix.length); i++) {
-        if (prefix[prefix.length - i] === actualPrefix[actualPrefix.length - i]) {
-          score += 2;
-        } else {
-          break;
-        }
+        if (prefix[prefix.length - i] === actualPrefix[actualPrefix.length - i]) score += 2;
+        else break;
       }
 
       for (let i = 0; i < Math.min(suffix.length, actualSuffix.length); i++) {
-        if (suffix[i] === actualSuffix[i]) {
-          score += 2;
-        } else {
-          break;
-        }
+        if (suffix[i] === actualSuffix[i]) score += 2;
+        else break;
       }
 
       if (typeof start === 'number') {
@@ -1305,30 +1271,29 @@
   function unwrapMarkElement(mark) {
     const parent = mark.parentNode;
     if (!parent) return;
-    while (mark.firstChild) {
-      parent.insertBefore(mark.firstChild, mark);
-    }
+    while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
     mark.remove();
     parent.normalize();
   }
 
   function unwrapHighlightById(hlId) {
     withHighlightMutationLock(() => {
-      document
-        .querySelectorAll(`mark.md-perm-highlight[data-hl-id="${CSS.escape(hlId)}"]`)
-        .forEach(unwrapMarkElement);
+      const marks = document.querySelectorAll(`mark.md-perm-highlight[data-hl-id="${CSS.escape(hlId)}"]`);
+      for (let i = 0; i < marks.length; i++) unwrapMarkElement(marks[i]);
     });
   }
 
   function unwrapAllHighlights() {
     withHighlightMutationLock(() => {
-      document.querySelectorAll('mark.md-perm-highlight').forEach(unwrapMarkElement);
+      const marks = document.querySelectorAll('mark.md-perm-highlight');
+      for (let i = 0; i < marks.length; i++) unwrapMarkElement(marks[i]);
     });
   }
 
   function wrapGlobalRange(start, end, hlId, entries) {
     const slices = [];
-    for (const entry of entries) {
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
       if (entry.end <= start || entry.start >= end) continue;
       const localStart = Math.max(0, start - entry.start);
       const localEnd = Math.min(entry.node.nodeValue.length, end - entry.start);
@@ -1349,12 +1314,8 @@
         if (!target.parentNode) continue;
         if (target.parentElement?.closest('mark.md-perm-highlight')) continue;
 
-        if (localEnd < target.nodeValue.length) {
-          target.splitText(localEnd);
-        }
-        if (localStart > 0) {
-          target = target.splitText(localStart);
-        }
+        if (localEnd < target.nodeValue.length) target.splitText(localEnd);
+        if (localStart > 0) target = target.splitText(localStart);
 
         const mark = document.createElement('mark');
         mark.className = 'md-perm-highlight';
@@ -1379,53 +1340,42 @@
     if (!rawSelected || !rawSelected.trim()) return;
 
     const startEl =
-      range.startContainer.nodeType === 1
-        ? range.startContainer
-        : range.startContainer.parentElement;
+      range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
     const endEl =
-      range.endContainer.nodeType === 1
-        ? range.endContainer
-        : range.endContainer.parentElement;
+      range.endContainer.nodeType === 1 ? range.endContainer : range.endContainer.parentElement;
 
     if (isExtensionUI(startEl) || isExtensionUI(endEl)) return;
-    if (
-      startEl?.closest('input, textarea, select, button') ||
-      endEl?.closest('input, textarea, select, button')
-    ) {
-      return;
-    }
+    if (startEl?.closest(FORM_CONTROL_SELECTOR) || endEl?.closest(FORM_CONTROL_SELECTOR)) return;
 
     const { entries, fullText } = collectContentTextEntries();
     if (!entries.length) return;
 
     let start = getGlobalOffsetForPoint(range.startContainer, range.startOffset, entries, fullText.length);
     let end = getGlobalOffsetForPoint(range.endContainer, range.endOffset, entries, fullText.length);
-
-    if (start > end) {
-      [start, end] = [end, start];
-    }
+    if (start > end) [start, end] = [end, start];
 
     const slice = fullText.slice(start, end);
-    const leadTrim = slice.length - slice.trimStart().length;
-    const trailTrim = slice.length - slice.trimEnd().length;
-    start += leadTrim;
-    end -= trailTrim;
-
+    start += slice.length - slice.trimStart().length;
+    end -= slice.length - slice.trimEnd().length;
     if (start >= end) return;
 
     // Merge seamlessly with any existing highlights overlapping or touching this selection
     const saved = loadHighlights();
-    const overlapping = saved.filter(
-      (h) => typeof h.start === 'number' && typeof h.end === 'number' && h.start <= end && h.end >= start
-    );
-
-    if (overlapping.length > 0) {
-      start = Math.min(start, ...overlapping.map((h) => h.start));
-      end = Math.max(end, ...overlapping.map((h) => h.end));
-      overlapping.forEach((h) => unwrapHighlightById(h.id));
+    const overlapping = [];
+    const remaining = [];
+    for (let i = 0; i < saved.length; i++) {
+      const h = saved[i];
+      if (typeof h.start === 'number' && typeof h.end === 'number' && h.start <= end && h.end >= start) {
+        overlapping.push(h);
+        if (h.start < start) start = h.start;
+        if (h.end > end) end = h.end;
+      } else {
+        remaining.push(h);
+      }
     }
 
-    const remaining = saved.filter((h) => !overlapping.some((o) => o.id === h.id));
+    for (let i = 0; i < overlapping.length; i++) unwrapHighlightById(overlapping[i].id);
+
     const fresh = overlapping.length > 0 ? collectContentTextEntries() : { entries, fullText };
     const text = fresh.fullText.slice(start, end);
     if (!text.trim()) return;
@@ -1439,8 +1389,7 @@
       suffix: fresh.fullText.slice(end, Math.min(fresh.fullText.length, end + HL_CONTEXT_LEN)),
     };
 
-    const wrapped = wrapGlobalRange(start, end, hlEntry.id, fresh.entries);
-    if (!wrapped) return;
+    if (!wrapGlobalRange(start, end, hlEntry.id, fresh.entries)) return;
 
     remaining.push(hlEntry);
     remaining.sort((a, b) => a.start - b.start);
@@ -1466,11 +1415,11 @@
       return;
     }
 
-    const existingIds = new Set(
-      Array.from(document.querySelectorAll('mark.md-perm-highlight[data-hl-id]')).map(
-        (el) => el.dataset.hlId
-      )
-    );
+    const existingIds = new Set();
+    const existingMarks = document.querySelectorAll('mark.md-perm-highlight[data-hl-id]');
+    for (let i = 0; i < existingMarks.length; i++) {
+      existingIds.add(existingMarks[i].dataset.hlId);
+    }
 
     const missing = saved.filter((h) => !existingIds.has(h.id));
     if (!missing.length) {
@@ -1482,17 +1431,17 @@
     if (!entries.length) return;
 
     const resolved = [];
-    for (const h of missing) {
+    for (let i = 0; i < missing.length; i++) {
+      const h = missing[i];
       const idx = findBestMatchOffset(fullText, h);
-      if (idx !== -1) {
-        resolved.push({ id: h.id, start: idx, end: idx + h.text.length });
-      }
+      if (idx !== -1) resolved.push({ id: h.id, start: idx, end: idx + h.text.length });
     }
 
     // Wrap from bottom of document upward so earlier offsets stay untouched
-   resolved.sort((a, b) => b.start - a.start);
+    resolved.sort((a, b) => b.start - a.start);
     let lastStart = Infinity;
-    for (const r of resolved) {
+    for (let i = 0; i < resolved.length; i++) {
+      const r = resolved[i];
       const end = Math.min(r.end, lastStart);
       if (r.start >= end) continue;
       wrapGlobalRange(r.start, end, r.id, entries);
@@ -1504,8 +1453,7 @@
 
   function removeSingleHighlight(hlId) {
     unwrapHighlightById(hlId);
-    const updated = loadHighlights().filter((h) => h.id !== hlId);
-    saveHighlights(updated);
+    saveHighlights(loadHighlights().filter((h) => h.id !== hlId));
     disarmClearHighlights();
     updateHudHighlightControls();
     showToast('Highlight removed');
@@ -1545,18 +1493,33 @@
     clearAllHighlights();
   }
 
-  /* ==========================================================
-     Cumulative List Stepper (ul / ol) + Persistence
-     ========================================================== */
+  /* ==========================================================================
+     8. Cumulative List Stepper (ul / ol) + Persistence
+     ========================================================================== */
+  function getListItems(list) {
+    const out = [];
+    const children = list.children;
+    for (let i = 0; i < children.length; i++) {
+      if (children[i].tagName === 'LI') out.push(children[i]);
+    }
+    return out;
+  }
+
   function getTrackableLists() {
-    return Array.from(document.querySelectorAll('ol:not(.toc ol), ul:not(.toc ul)')).filter(
-      (list) => !isExtensionUI(list)
-    );
+    const all = document.querySelectorAll(LIST_SELECTOR);
+    const out = [];
+    for (let i = 0; i < all.length; i++) {
+      if (!isExtensionUI(all[i])) out.push(all[i]);
+    }
+    return out;
   }
 
   function syncListProgressAttr(list) {
-    const siblings = Array.from(list.children).filter((el) => el.tagName === 'LI');
-    const activeCount = siblings.filter((el) => el.classList.contains('is-active')).length;
+    const siblings = getListItems(list);
+    let activeCount = 0;
+    for (let i = 0; i < siblings.length; i++) {
+      if (siblings[i].classList.contains('is-active')) activeCount++;
+    }
     list.setAttribute('data-progress', `${activeCount}/${siblings.length}`);
     list.classList.toggle('has-progress', activeCount > 0);
   }
@@ -1565,14 +1528,16 @@
     try {
       const lists = getTrackableLists();
       const state = {};
-      lists.forEach((list, idx) => {
-        const siblings = Array.from(list.children).filter((el) => el.tagName === 'LI');
-        const currentIdx = siblings.findIndex((el) => el.classList.contains('is-current'));
-        const activeCount = siblings.filter((el) => el.classList.contains('is-active')).length;
-        if (activeCount > 0 || currentIdx !== -1) {
-          state[idx] = { activeCount, currentIdx };
+      for (let idx = 0; idx < lists.length; idx++) {
+        const siblings = getListItems(lists[idx]);
+        let currentIdx = -1;
+        let activeCount = 0;
+        for (let i = 0; i < siblings.length; i++) {
+          if (siblings[i].classList.contains('is-active')) activeCount++;
+          if (currentIdx === -1 && siblings[i].classList.contains('is-current')) currentIdx = i;
         }
-      });
+        if (activeCount > 0 || currentIdx !== -1) state[idx] = { activeCount, currentIdx };
+      }
       localStorage.setItem(getStorageKey(), JSON.stringify(state));
     } catch {
       // Ignore storage restrictions in sandboxed webviews
@@ -1586,16 +1551,16 @@
       const state = JSON.parse(raw);
       const lists = getTrackableLists();
 
-      lists.forEach((list, idx) => {
+      for (let idx = 0; idx < lists.length; idx++) {
         const entry = state[idx];
-        if (!entry) return;
-        const siblings = Array.from(list.children).filter((el) => el.tagName === 'LI');
-        siblings.forEach((item, i) => {
-          item.classList.toggle('is-active', i < entry.activeCount);
-          item.classList.toggle('is-current', i === entry.currentIdx);
-        });
-        syncListProgressAttr(list);
-      });
+        if (!entry) continue;
+        const siblings = getListItems(lists[idx]);
+        for (let i = 0; i < siblings.length; i++) {
+          siblings[i].classList.toggle('is-active', i < entry.activeCount);
+          siblings[i].classList.toggle('is-current', i === entry.currentIdx);
+        }
+        syncListProgressAttr(lists[idx]);
+      }
     } catch {
       // Ignore storage restrictions in sandboxed webviews
     }
@@ -1603,18 +1568,21 @@
   }
 
   function clearAllActive() {
-    document.querySelectorAll('li.is-active, li.is-current').forEach((item) => {
-      item.classList.remove('is-active', 'is-current');
-    });
-    getTrackableLists().forEach(syncListProgressAttr);
+    const items = document.querySelectorAll('li.is-active, li.is-current');
+    for (let i = 0; i < items.length; i++) {
+      items[i].classList.remove('is-active', 'is-current');
+    }
+    const lists = getTrackableLists();
+    for (let i = 0; i < lists.length; i++) syncListProgressAttr(lists[i]);
     updateHudStepStats();
     saveState();
   }
 
   function clearList(list) {
-    list.querySelectorAll(':scope > li.is-active, :scope > li.is-current').forEach((item) => {
-      item.classList.remove('is-active', 'is-current');
-    });
+    const items = list.querySelectorAll(':scope > li.is-active, :scope > li.is-current');
+    for (let i = 0; i < items.length; i++) {
+      items[i].classList.remove('is-active', 'is-current');
+    }
     syncListProgressAttr(list);
     updateHudStepStats();
     saveState();
@@ -1622,147 +1590,83 @@
 
   function activateCumulative(li) {
     const parentList = li.parentElement;
-    if (!parentList || !parentList.matches('ol:not(.toc ol), ul:not(.toc ul)')) return;
+    if (!parentList || !parentList.matches(LIST_SELECTOR)) return;
 
-    const siblings = Array.from(parentList.children).filter((el) => el.tagName === 'LI');
+    const siblings = getListItems(parentList);
     const idx = siblings.indexOf(li);
     if (idx === -1) return;
 
-    siblings.forEach((item, i) => {
-      item.classList.toggle('is-active', i <= idx);
-      item.classList.toggle('is-current', i === idx);
-    });
+    for (let i = 0; i < siblings.length; i++) {
+      siblings[i].classList.toggle('is-active', i <= idx);
+      siblings[i].classList.toggle('is-current', i === idx);
+    }
     syncListProgressAttr(parentList);
     updateHudStepStats();
     saveState();
   }
 
-  /* ==========================================================
-     Code Block Enhancements (Header Bar + Amber Dot + Line Numbers + SVG Actions)
-     ========================================================== */
+  /* ==========================================================================
+     9. Code Block Enhancements & Image Lightbox
+     ========================================================================== */
   function detectLanguage(pre, code) {
-    const classStr = `${pre.className || ''} ${code.className || ''}`;
-    const match = classStr.match(/(?:language-|lang-)([a-z0-9+#_-]+)/i);
+    const match = `${pre.className || ''} ${code.className || ''}`.match(LANG_CLASS_RE);
     if (!match) return 'code';
-
-    const aliases = {
-      tf: 'terraform',
-      terraform: 'terraform',
-      hcl: 'hcl',
-      sh: 'bash',
-      shell: 'bash',
-      zsh: 'bash',
-      bash: 'bash',
-      ps1: 'powershell',
-      pwsh: 'powershell',
-      powershell: 'powershell',
-      js: 'javascript',
-      jsx: 'jsx',
-      javascript: 'javascript',
-      ts: 'typescript',
-      tsx: 'tsx',
-      typescript: 'typescript',
-      py: 'python',
-      python: 'python',
-      yml: 'yaml',
-      yaml: 'yaml',
-      md: 'markdown',
-      markdown: 'markdown',
-      txt: 'text',
-      plaintext: 'text',
-      dockerfile: 'docker',
-      docker: 'docker',
-    };
-
     const raw = match[1].toLowerCase();
-    return aliases[raw] || raw;
+    return LANG_ALIASES[raw] || raw;
   }
 
   function getCleanCodeText(code) {
     const lines = code.querySelectorAll(':scope > .md-code-line');
     if (lines.length) {
-      return Array.from(lines)
-        .map((line) => line.textContent)
-        .join('\n');
+      const parts = [];
+      for (let i = 0; i < lines.length; i++) parts.push(lines[i].textContent);
+      return parts.join('\n');
     }
     return code.innerText;
   }
 
-  function escapeHtmlForCode(str) {
-    return str
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
   function highlightHclIfPlain(codeEl, lang) {
     if (lang !== 'hcl' && lang !== 'terraform') return;
-    // Skip if VS Code or another extension already syntax-highlighted this block
-    if (
-      codeEl.querySelector(
-        '[class*="hljs-"], [class*="token"], [style*="color"], .md-tok-kw'
-      )
-    ) {
-      return;
-    }
+    if (codeEl.querySelector(CODE_HIGHLIGHT_CHECK_SELECTOR)) return;
 
     const raw = codeEl.textContent || '';
     if (!raw.trim()) return;
 
-    // Order matters:
-    // 1. comments, 2. strings, 3. HCL block/meta keywords,
-    // 4. property keys before '=' (so null = ... highlights as a property, not a literal, while == / => stay intact),
-    // 5. literals (true/false/null), 6. numbers, 7. function calls, 8. operators, 9. dot attributes
-    const hclRegex =
-      /(#[^\r\n]*|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*")|\b(resource|data|variable|output|locals|module|provider|terraform|required_providers|required_version|backend|dynamic|content|for_each|count|depends_on|lifecycle|provisioner|connection|moved|removed|import|check|assert|for|in|if|else|endif|try)\b|\b([a-zA-Z_][\w-]*)(?=\s*=(?![=>]))|\b(true|false|null)\b|\b(\d+(?:\.\d+)?)\b|\b([a-zA-Z_][\w-]*)(?=\s*\()|([=+\-*/!<>?:]+)|(\.[a-zA-Z_][\w-]*)/g;
-
+    HCL_HIGHLIGHT_RE.lastIndex = 0;
     let out = '';
     let lastIndex = 0;
     let m;
 
-    while ((m = hclRegex.exec(raw)) !== null) {
-      if (m.index > lastIndex) {
-        out += escapeHtmlForCode(raw.slice(lastIndex, m.index));
-      }
+    while ((m = HCL_HIGHLIGHT_RE.exec(raw)) !== null) {
+      if (m.index > lastIndex) out += escapeHtmlForCode(raw.slice(lastIndex, m.index));
 
       const token = m[0];
       const safe = escapeHtmlForCode(token);
 
-      if (m[1]) {
-        out += `<span class="md-tok-comment">${safe}</span>`;
-      } else if (m[2]) {
-        out += `<span class="md-tok-str">${safe}</span>`;
-      } else if (m[3]) {
-        out += `<span class="md-tok-kw">${safe}</span>`;
-      } else if (m[4]) {
-        out += `<span class="md-tok-prop">${safe}</span>`;
-      } else if (m[5] || m[6]) {
-        out += `<span class="md-tok-num">${safe}</span>`;
-      } else if (m[7]) {
-        out += `<span class="md-tok-fn">${safe}</span>`;
-      } else if (m[8]) {
-        out += `<span class="md-tok-op">${safe}</span>`;
-      } else if (m[9]) {
+      if (m[1]) out += `<span class="md-tok-comment">${safe}</span>`;
+      else if (m[2]) out += `<span class="md-tok-str">${safe}</span>`;
+      else if (m[3]) out += `<span class="md-tok-kw">${safe}</span>`;
+      else if (m[4]) out += `<span class="md-tok-prop">${safe}</span>`;
+      else if (m[5] || m[6]) out += `<span class="md-tok-num">${safe}</span>`;
+      else if (m[7]) out += `<span class="md-tok-fn">${safe}</span>`;
+      else if (m[8]) out += `<span class="md-tok-op">${safe}</span>`;
+      else if (m[9]) {
         out += `<span class="md-tok-op">.</span><span class="md-tok-type">${escapeHtmlForCode(token.slice(1))}</span>`;
       } else {
         out += safe;
       }
 
-      lastIndex = hclRegex.lastIndex;
+      lastIndex = HCL_HIGHLIGHT_RE.lastIndex;
     }
 
-    if (lastIndex < raw.length) {
-      out += escapeHtmlForCode(raw.slice(lastIndex));
-    }
-
+    if (lastIndex < raw.length) out += escapeHtmlForCode(raw.slice(lastIndex));
     codeEl.innerHTML = out;
   }
 
   function splitCodeIntoLines(codeEl) {
-    if (!codeEl || codeEl.querySelector(':scope > .md-code-line')) {
-      return codeEl ? codeEl.querySelectorAll(':scope > .md-code-line').length : 0;
-    }
+    if (!codeEl) return 0;
+    const existing = codeEl.querySelectorAll(':scope > .md-code-line');
+    if (existing.length) return existing.length;
 
     const lines = [];
     let currentLine = document.createElement('span');
@@ -1790,25 +1694,22 @@
 
     function pushText(text) {
       if (!text) return;
-      const parts = text.split(/\r?\n/);
+      const parts = text.split(NEWLINE_RE);
       for (let i = 0; i < parts.length; i++) {
-        if (parts[i]) {
-          currentTarget.appendChild(document.createTextNode(parts[i]));
-        }
-        if (i < parts.length - 1) {
-          startNewLine();
-        }
+        if (parts[i]) currentTarget.appendChild(document.createTextNode(parts[i]));
+        if (i < parts.length - 1) startNewLine();
       }
     }
 
     function walkNodes(nodeList) {
-      Array.from(nodeList).forEach((node) => {
+      for (let i = 0; i < nodeList.length; i++) {
+        const node = nodeList[i];
         if (node.nodeType === Node.TEXT_NODE) {
           pushText(node.nodeValue || '');
         } else if (node.nodeType === Node.ELEMENT_NODE) {
           if (node.tagName === 'BR') {
             startNewLine();
-            return;
+            continue;
           }
           const clone = node.cloneNode(false);
           currentTarget.appendChild(clone);
@@ -1820,42 +1721,40 @@
             ? openAncestors[openAncestors.length - 1].target
             : currentLine;
         }
-      });
+      }
     }
 
     walkNodes(codeEl.childNodes);
     lines.push(currentLine);
 
-    // Drop single trailing empty line emitted by Markdown fenced code blocks
-    if (lines.length > 1 && lines[lines.length - 1].textContent === '') {
-      lines.pop();
-    }
+    if (lines.length > 1 && lines[lines.length - 1].textContent === '') lines.pop();
 
     const frag = document.createDocumentFragment();
-    lines.forEach((lineEl, idx) => {
-      lineEl.dataset.line = String(idx + 1);
-      frag.appendChild(lineEl);
-    });
+    for (let i = 0; i < lines.length; i++) {
+      lines[i].dataset.line = String(i + 1);
+      frag.appendChild(lines[i]);
+    }
 
     codeEl.textContent = '';
     codeEl.appendChild(frag);
     return lines.length;
   }
+
   function enhanceCodeBlocks() {
-    document.querySelectorAll('pre').forEach((pre) => {
-      if (isExtensionUI(pre)) return;
+    const pres = document.querySelectorAll('pre');
+    for (let i = 0; i < pres.length; i++) {
+      const pre = pres[i];
+      if (isExtensionUI(pre)) continue;
       const code = pre.querySelector('code');
-      if (!code) return;
+      if (!code) continue;
 
       const lang = detectLanguage(pre, code);
       pre.dataset.lang = lang;
 
       if (pre.classList.contains('md-code-enhanced')) {
         const langText = pre.querySelector('.md-code-lang-text');
-        if (langText && langText.textContent !== lang) {
-          langText.textContent = lang;
-        }
-        return;
+        if (langText && langText.textContent !== lang) langText.textContent = lang;
+        continue;
       }
 
       withHighlightMutationLock(() => {
@@ -1863,7 +1762,6 @@
         const lineCount = splitCodeIntoLines(code);
         pre.dataset.lineDigits = String(Math.max(1, String(lineCount || 1).length));
 
-        // Build clean header bar matching 01.jpg (White theme dark card) & 02.jpg (Black theme white card)
         const header = document.createElement('div');
         header.className = 'md-code-header';
 
@@ -1884,11 +1782,10 @@
         const actions = document.createElement('div');
         actions.className = 'md-code-actions';
 
-        // Copy button (Left icon, matching 01.jpg & 02.jpg)
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
         copyBtn.className = 'md-code-btn md-copy-btn';
-        copyBtn.innerHTML = COPY_ICON_SVG;
+        copyBtn.innerHTML = ICONS.copy;
         copyBtn.title = 'Copy code';
         copyBtn.setAttribute('aria-label', 'Copy code');
 
@@ -1897,7 +1794,7 @@
           e.stopPropagation();
           const ok = await copyToClipboard(getCleanCodeText(code));
           if (ok) {
-            copyBtn.innerHTML = CHECK_ICON_SVG;
+            copyBtn.innerHTML = ICONS.check;
             copyBtn.classList.add('is-copied');
             copyBtn.title = 'Copied!';
             showToast(`Copied ${pre.dataset.lang} snippet`);
@@ -1908,17 +1805,16 @@
 
           clearTimeout(copyTimer);
           copyTimer = setTimeout(() => {
-            copyBtn.innerHTML = COPY_ICON_SVG;
+            copyBtn.innerHTML = ICONS.copy;
             copyBtn.classList.remove('is-copied');
             copyBtn.title = 'Copy code';
           }, 1500);
         });
 
-        // Wrap toggle button (Right icon, matching 01.jpg & 02.jpg)
         const wrapBtn = document.createElement('button');
         wrapBtn.type = 'button';
         wrapBtn.className = 'md-code-btn md-wrap-btn';
-        wrapBtn.innerHTML = WRAP_ICON_SVG;
+        wrapBtn.innerHTML = ICONS.wrap;
         wrapBtn.title = 'Toggle line wrap';
         wrapBtn.setAttribute('aria-label', 'Toggle line wrap');
         wrapBtn.setAttribute('aria-pressed', 'false');
@@ -1933,11 +1829,9 @@
 
         actions.appendChild(copyBtn);
         actions.appendChild(wrapBtn);
-
         header.appendChild(langGroup);
         header.appendChild(actions);
 
-        // Wrap <code> in .md-code-body so the vertical accent stripe stays pinned to the body only
         const bodyWrap = document.createElement('div');
         bodyWrap.className = 'md-code-body';
         pre.insertBefore(bodyWrap, code);
@@ -1946,12 +1840,9 @@
 
         pre.classList.add('md-code-enhanced');
       });
-    });
+    }
   }
 
-  /* ==========================================================
-     Image Lightbox Zoom & Pan
-     ========================================================== */
   function clampLightboxPan() {
     const lb = document.getElementById(IDS.lightbox);
     const stage = lb?.querySelector('#md-lightbox-stage');
@@ -1966,11 +1857,8 @@
 
     const innerW = Math.max(1, stage.clientWidth - 48);
     const innerH = Math.max(1, stage.clientHeight - 136);
-    const baseW = img.offsetWidth || 0;
-    const baseH = img.offsetHeight || 0;
-
-    const maxPanX = Math.max(0, (baseW * lbState.zoom - innerW) / 2 + 24);
-    const maxPanY = Math.max(0, (baseH * lbState.zoom - innerH) / 2 + 24);
+    const maxPanX = Math.max(0, ((img.offsetWidth || 0) * lbState.zoom - innerW) / 2 + 24);
+    const maxPanY = Math.max(0, ((img.offsetHeight || 0) * lbState.zoom - innerH) / 2 + 24);
 
     lbState.panX = clamp(lbState.panX, -maxPanX, maxPanX);
     lbState.panY = clamp(lbState.panY, -maxPanY, maxPanY);
@@ -1985,15 +1873,9 @@
     const zoomInBtn = lb.querySelector('[data-lb-action="zoom-in"]');
     const resetBtn = lb.querySelector('.md-lb-reset-btn');
 
-    if (zoomLabel) {
-      zoomLabel.textContent = `${Math.round(lbState.zoom * 100)}%`;
-    }
-    if (zoomOutBtn) {
-      zoomOutBtn.disabled = lbState.zoom <= LB_MIN_ZOOM + 0.001;
-    }
-    if (zoomInBtn) {
-      zoomInBtn.disabled = lbState.zoom >= LB_MAX_ZOOM - 0.001;
-    }
+    if (zoomLabel) zoomLabel.textContent = `${Math.round(lbState.zoom * 100)}%`;
+    if (zoomOutBtn) zoomOutBtn.disabled = lbState.zoom <= LB_MIN_ZOOM + 0.001;
+    if (zoomInBtn) zoomInBtn.disabled = lbState.zoom >= LB_MAX_ZOOM - 0.001;
     if (resetBtn) {
       resetBtn.disabled =
         Math.abs(lbState.zoom - 1) < 0.001 && lbState.panX === 0 && lbState.panY === 0;
@@ -2001,15 +1883,12 @@
   }
 
   function applyLightboxTransform({ instant = false } = {}) {
-    const lb = document.getElementById(IDS.lightbox);
-    const img = lb?.querySelector('#md-lightbox-img');
+    const img = document.getElementById(IDS.lightbox)?.querySelector('#md-lightbox-img');
     if (!img) return;
 
     const wasInstant = img.classList.contains('is-instant');
     img.classList.toggle('is-instant', Boolean(instant));
-    if (!instant && wasInstant) {
-      void img.offsetWidth;
-    }
+    if (!instant && wasInstant) void img.offsetWidth;
 
     img.classList.toggle('is-zoomed', lbState.zoom > 1.001);
     img.style.transform = `translate3d(${lbState.panX.toFixed(2)}px, ${lbState.panY.toFixed(2)}px, 0px) scale(${lbState.zoom.toFixed(4)})`;
@@ -2018,8 +1897,7 @@
   function setLightboxZoom(targetZoom, { clientX = null, clientY = null, instant = false } = {}) {
     const lb = ensureLightbox();
     const stage = lb.querySelector('#md-lightbox-stage');
-    const img = lb.querySelector('#md-lightbox-img');
-    if (!stage || !img) return;
+    if (!stage) return;
 
     const oldZoom = lbState.zoom;
     const newZoom = clamp(targetZoom, LB_MIN_ZOOM, LB_MAX_ZOOM);
@@ -2068,8 +1946,7 @@
   }
 
   function clampLightboxOnResize() {
-    const lb = document.getElementById(IDS.lightbox);
-    if (!lb?.classList.contains('is-open')) return;
+    if (!document.getElementById(IDS.lightbox)?.classList.contains('is-open')) return;
     clampLightboxPan();
     applyLightboxTransform({ instant: true });
     updateLightboxControls();
@@ -2107,15 +1984,10 @@
       const btn = e.target.closest('[data-lb-action]');
       if (!btn) return;
       e.stopPropagation();
-
       const action = btn.dataset.lbAction;
-      if (action === 'zoom-in') {
-        stepLightboxZoom(1);
-      } else if (action === 'zoom-out') {
-        stepLightboxZoom(-1);
-      } else if (action === 'zoom-reset') {
-        resetLightboxView();
-      }
+      if (action === 'zoom-in') stepLightboxZoom(1);
+      else if (action === 'zoom-out') stepLightboxZoom(-1);
+      else if (action === 'zoom-reset') resetLightboxView();
     });
 
     closeBtn.addEventListener('click', (e) => {
@@ -2129,29 +2001,18 @@
         if (!lb.classList.contains('is-open')) return;
         e.preventDefault();
         e.stopPropagation();
-
-        const sensitivity = e.ctrlKey ? 0.01 : 0.0016;
-        const factor = Math.exp(-e.deltaY * sensitivity);
-        setLightboxZoom(lbState.zoom * factor, {
-          clientX: e.clientX,
-          clientY: e.clientY,
-          instant: true,
-        });
+        const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016));
+        setLightboxZoom(lbState.zoom * factor, { clientX: e.clientX, clientY: e.clientY, instant: true });
       },
       { passive: false }
     );
 
     lb.addEventListener('pointerdown', (e) => {
-      if (e.target === lb || e.target === stage) {
-        lbState.pointerDownOnBackdrop = true;
-        lbState.dragMoved = false;
-      } else {
-        lbState.pointerDownOnBackdrop = false;
-      }
+      lbState.pointerDownOnBackdrop = e.target === lb || e.target === stage;
+      lbState.dragMoved = false;
     });
 
     img.addEventListener('dragstart', (e) => e.preventDefault());
-
     img.addEventListener('load', () => {
       if (lb.classList.contains('is-open')) {
         clampLightboxPan();
@@ -2163,11 +2024,8 @@
     img.addEventListener('dblclick', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (lbState.zoom > 1.05) {
-        resetLightboxView();
-      } else {
-        setLightboxZoom(2, { clientX: e.clientX, clientY: e.clientY });
-      }
+      if (lbState.zoom > 1.05) resetLightboxView();
+      else setLightboxZoom(2, { clientX: e.clientX, clientY: e.clientY });
     });
 
     img.addEventListener('pointerdown', (e) => {
@@ -2175,7 +2033,6 @@
       e.stopPropagation();
       lbState.pointerDownOnBackdrop = false;
       lbState.dragMoved = false;
-
       if (lbState.zoom <= 1.001) return;
 
       lbState.isDragging = true;
@@ -2195,9 +2052,7 @@
       if (!lbState.isDragging) return;
       const dx = e.clientX - lbState.startX;
       const dy = e.clientY - lbState.startY;
-      if (Math.hypot(dx, dy) > 4) {
-        lbState.dragMoved = true;
-      }
+      if (Math.hypot(dx, dy) > 4) lbState.dragMoved = true;
       lbState.panX = lbState.startPanX + dx;
       lbState.panY = lbState.startPanY + dy;
       clampLightboxPan();
@@ -2231,8 +2086,7 @@
   }
 
   function openLightbox(imgEl) {
-    const fontMenu = document.getElementById(IDS.fontMenu);
-    if (fontMenu?.classList.contains('is-open')) {
+    if (document.getElementById(IDS.fontMenu)?.classList.contains('is-open')) {
       toggleFontMenu(false);
     }
     const lb = ensureLightbox();
@@ -2249,9 +2103,7 @@
     img.classList.remove('is-dragging');
     img.src = imgEl.currentSrc || imgEl.src;
     img.alt = imgEl.alt || '';
-
-    const label = imgEl.alt || imgEl.getAttribute('src') || 'Image';
-    caption.textContent = `${label} • Scroll / Double-click to zoom • Drag when zoomed`;
+    caption.textContent = `${imgEl.alt || imgEl.getAttribute('src') || 'Image'} • Scroll / Double-click to zoom • Drag when zoomed`;
 
     lb.classList.add('is-open');
     applyLightboxTransform({ instant: true });
@@ -2269,30 +2121,15 @@
     resetLightboxView({ instant: true });
   }
 
-  /* ==========================================================
-     Global Event Delegation (Bound Once)
-     ========================================================== */
+  /* ==========================================================================
+     10. Global Event Delegation, Hydration & Lifecycle
+     ========================================================================== */
   function bindInteractions() {
-    // Auto-highlight selected text permanently on mouse release
     document.addEventListener('mouseup', (event) => {
-      if (event.button !== 0 || event.altKey) return;
-      if (!hlAutoEnabled) return;
-      if (isExtensionUI(event.target)) return;
-      if (
-        event.target.closest(
-          'input, textarea, select, button, .md-code-header, .md-code-actions, .md-anchor-link'
-        )
-      ) {
-        return;
-      }
-      // Keep double-click copy behavior on inline `code` clean
-      if (event.detail >= 2 && event.target.closest('code:not(pre code)')) {
-        return;
-      }
-
-      setTimeout(() => {
-        highlightFromCurrentSelection();
-      }, 10);
+      if (event.button !== 0 || event.altKey || !hlAutoEnabled) return;
+      if (isExtensionUI(event.target) || event.target.closest(MOUSEUP_SKIP_SELECTOR)) return;
+      if (event.detail >= 2 && event.target.closest('code:not(pre code)')) return;
+      setTimeout(highlightFromCurrentSelection, 10);
     });
 
     document.addEventListener('click', (event) => {
@@ -2308,7 +2145,6 @@
 
       if (isExtensionUI(event.target)) return;
 
-      // Alt+Click removes a single permanent highlight
       if (event.altKey) {
         const mark = event.target.closest('mark.md-perm-highlight[data-hl-id]');
         if (mark) {
@@ -2319,23 +2155,19 @@
         }
       }
 
-      // Disarm 2-click clear confirmation when clicking elsewhere
       if (hlClearArmed) {
         disarmClearHighlights();
         updateHudHighlightControls();
       }
 
-      // Ignore click triggered right after auto-highlighting text
       if (suppressNextClick) {
         suppressNextClick = false;
         return;
       }
 
-      // Ignore click if user is selecting text
       const selection = window.getSelection()?.toString();
       if (selection && selection.trim().length > 0) return;
 
-      // Image zoom
       const img = event.target.closest('img');
       if (img) {
         event.stopPropagation();
@@ -2343,60 +2175,44 @@
         return;
       }
 
-      // Let regular links, summaries, and code blocks behave normally
       if (event.target.closest('a, summary, pre, button, input')) return;
 
-      // Cumulative list stepper
       const li = event.target.closest('ol:not(.toc ol) > li, ul:not(.toc ul) > li');
       if (!li) return;
-
-      const parentList = li.parentElement;
-      if (li.classList.contains('is-current')) {
-        clearList(parentList);
-        return;
-      }
-
-      activateCumulative(li);
+      if (li.classList.contains('is-current')) clearList(li.parentElement);
+      else activateCumulative(li);
     });
 
-    // Double-click any inline `code` to copy cleanly without affecting list stepper
     document.addEventListener('dblclick', async (event) => {
       const inlineCode = event.target.closest('code:not(pre code)');
       if (!inlineCode || isExtensionUI(inlineCode)) return;
-
       const text = inlineCode.innerText.trim();
       if (!text) return;
 
-      const ok = await copyToClipboard(text);
-      if (ok) {
+      if (await copyToClipboard(text)) {
         inlineCode.classList.add('is-copied-inline');
         showToast(`Copied: ${text.length > 32 ? `${text.slice(0, 32)}…` : text}`);
         setTimeout(() => inlineCode.classList.remove('is-copied-inline'), 900);
       }
     });
 
-    // Visual indicator while Alt is held to remove individual highlights
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Alt') {
-        document.body.classList.add('is-alt-pressed');
-      }
+      if (event.key === 'Alt') document.body.classList.add('is-alt-pressed');
 
-      const lb = document.getElementById(IDS.lightbox);
-      const isLbOpen = Boolean(lb?.classList.contains('is-open'));
+      const isLbOpen = Boolean(document.getElementById(IDS.lightbox)?.classList.contains('is-open'));
+      const key = (event.key || '').toLowerCase();
 
       if (event.key === 'Escape') {
         if (isLbOpen) {
           closeLightbox();
           return;
         }
-        const fontMenu = document.getElementById(IDS.fontMenu);
-        if (fontMenu?.classList.contains('is-open')) {
+        if (document.getElementById(IDS.fontMenu)?.classList.contains('is-open')) {
           toggleFontMenu(false);
           document.querySelector('[data-action="font-toggle"]')?.focus();
           return;
         }
-        const drawer = document.getElementById(IDS.tocDrawer);
-        if (drawer?.classList.contains('is-open')) {
+        if (document.getElementById(IDS.tocDrawer)?.classList.contains('is-open')) {
           toggleTocDrawer(false);
           return;
         }
@@ -2406,7 +2222,6 @@
           showToast('Clean cancelled');
           return;
         }
-        // Esc only resets list steps; permanent highlights stay untouched
         clearAllActive();
         showToast('List steps cleared');
         return;
@@ -2416,64 +2231,50 @@
         if (event.key === '+' || event.key === '=') {
           event.preventDefault();
           stepLightboxZoom(1);
-          return;
-        }
-        if (event.key === '-' || event.key === '_') {
+        } else if (event.key === '-' || event.key === '_') {
           event.preventDefault();
           stepLightboxZoom(-1);
-          return;
-        }
-        if (event.key === '0') {
+        } else if (event.key === '0') {
           event.preventDefault();
           resetLightboxView();
-          return;
         }
+        return;
       }
 
-      if (isLbOpen) return;
+      if (isLbOpen || !event.altKey) return;
 
-      if (event.altKey && event.shiftKey && (event.key === 'h' || event.key === 'H')) {
+      if (key === 'h') {
         event.preventDefault();
-        clearAllHighlights();
-      } else if (event.altKey && !event.shiftKey && (event.key === 'h' || event.key === 'H')) {
-        event.preventDefault();
-        setHighlightMode(!hlAutoEnabled);
-      } else if (event.altKey && event.key === 'ArrowDown') {
+        if (event.shiftKey) clearAllHighlights();
+        else setHighlightMode(!hlAutoEnabled);
+      } else if (event.key === 'ArrowDown') {
         event.preventDefault();
         jumpHeading(1);
-      } else if (event.altKey && event.key === 'ArrowUp') {
+      } else if (event.key === 'ArrowUp') {
         event.preventDefault();
         jumpHeading(-1);
-      } else if (event.altKey && (event.key === 't' || event.key === 'T')) {
+      } else if (key === 't') {
         event.preventDefault();
         toggleTocDrawer();
-      } else if (event.altKey && !event.shiftKey && (event.key === 'd' || event.key === 'D')) {
+      } else if (!event.shiftKey && key === 'd') {
         event.preventDefault();
         toggleTheme();
-      } else if (event.altKey && event.shiftKey && (event.key === 'f' || event.key === 'F')) {
+      } else if (key === 'f') {
         event.preventDefault();
-        cycleFont(1);
-      } else if (event.altKey && !event.shiftKey && (event.key === 'f' || event.key === 'F')) {
-        event.preventDefault();
-        toggleFontMenu();
+        if (event.shiftKey) cycleFont(1);
+        else toggleFontMenu();
       }
     });
 
     document.addEventListener('keyup', (event) => {
-      if (event.key === 'Alt') {
-        document.body.classList.remove('is-alt-pressed');
-      }
+      if (event.key === 'Alt') document.body.classList.remove('is-alt-pressed');
     });
 
-    // Track active pointer state so Hairline Nib cursor shows Active Accent Ring (03.jpg)
     window.addEventListener('blur', () => {
       document.body.classList.remove('is-alt-pressed');
     });
   }
 
-  /* ==========================================================
-     Hydration & Live VS Code Markdown Re-Render Handling
-     ========================================================== */
   function hydrateDocument() {
     ensureProgressBar();
     ensureFloatingHUD();
@@ -2481,7 +2282,8 @@
     ensureTocDrawer();
     enhanceCodeBlocks();
     enhanceHeadings();
-    getTrackableLists().forEach(syncListProgressAttr);
+    const lists = getTrackableLists();
+    for (let i = 0; i < lists.length; i++) syncListProgressAttr(lists[i]);
     restoreState();
     restoreHighlights();
     applyTheme(currentTheme, { persist: false });
@@ -2494,35 +2296,40 @@
     updateProgressBar();
   }
 
+  function scheduleHydrate(delay) {
+    clearTimeout(mutateTimer);
+    mutateTimer = setTimeout(hydrateDocument, delay);
+  }
+
+  function isIgnoredMutationNode(node) {
+    return (
+      isExtensionUI(node) ||
+      Boolean(
+        node.nodeType === 1 &&
+          (node.classList?.contains('md-perm-highlight') ||
+            node.classList?.contains('md-code-body') ||
+            node.classList?.contains('md-code-line'))
+      )
+    );
+  }
+
   function startObserver() {
     if (observer) return;
     observer = new MutationObserver((mutations) => {
       if (isApplyingHighlights) return;
-      const hasContentChange = mutations.some((m) => {
-        if (isExtensionUI(m.target)) return false;
-        if (
-          m.target.nodeType === 1 &&
-          (m.target.classList?.contains('md-perm-highlight') ||
-            m.target.classList?.contains('md-code-body') ||
-            m.target.classList?.contains('md-code-line'))
-        ) {
-          return false;
+      let hasContentChange = false;
+      for (let i = 0; i < mutations.length && !hasContentChange; i++) {
+        const m = mutations[i];
+        if (isIgnoredMutationNode(m.target)) continue;
+        const added = m.addedNodes;
+        for (let j = 0; j < added.length; j++) {
+          if (!isIgnoredMutationNode(added[j])) {
+            hasContentChange = true;
+            break;
+          }
         }
-        return Array.from(m.addedNodes).some(
-          (n) =>
-            !isExtensionUI(n) &&
-            !(
-              n.nodeType === 1 &&
-              (n.classList?.contains('md-perm-highlight') ||
-                n.classList?.contains('md-code-body') ||
-                n.classList?.contains('md-code-line'))
-            )
-        );
-      });
-      if (!hasContentChange) return;
-
-      clearTimeout(mutateTimer);
-      mutateTimer = setTimeout(hydrateDocument, 120);
+      }
+      if (hasContentChange) scheduleHydrate(120);
     });
 
     observer.observe(document.body, { childList: true, subtree: true });
@@ -2551,10 +2358,7 @@
       },
       { passive: true }
     );
-    window.addEventListener('vscode.markdown.updateContent', () => {
-      clearTimeout(mutateTimer);
-      mutateTimer = setTimeout(hydrateDocument, 50);
-    });
+    window.addEventListener('vscode.markdown.updateContent', () => scheduleHydrate(50));
   }
 
   try {

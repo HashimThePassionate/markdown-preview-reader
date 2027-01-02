@@ -1,8 +1,13 @@
 (() => {
+  'use strict';
+
   if (window.__mdStudyToolsInitialized) return;
   window.__mdStudyToolsInitialized = true;
 
-  const IDS = {
+  /* ==========================================================================
+     1. Constants, Frozen Config & Precompiled Regexes
+     ========================================================================== */
+  const IDS = Object.freeze({
     track: 'md-reading-progress-track',
     bar: 'md-reading-progress',
     hud: 'md-floating-hud',
@@ -22,7 +27,12 @@
     popover: 'md-st-popover',
     selBar: 'md-st-selbar',
     tooltip: 'md-st-tooltip',
-  };
+  });
+
+  const STUDY_UI_SELECTOR = `#${IDS.colorBtn}, #${IDS.palette}, #${IDS.tabs}, #${IDS.hlPane}, #${IDS.popover}, #${IDS.selBar}, #${IDS.tooltip}`;
+  const EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
+  const VISIBLE_MARK_SELECTOR = 'mark.md-perm-highlight[data-hl-id]:not([data-hh-tombstone])';
+  const ISOLATE_EVENTS = ['mousedown', 'mouseup', 'dblclick'];
 
   const HIGHLIGHT_STORAGE_PREFIX = 'md-highlights-v1:';
   const HISTORY_STORAGE_PREFIX = 'md-highlights-history-v1:';
@@ -30,34 +40,48 @@
   const ACTIVE_COLOR_KEY = 'md-hl-active-color-v1';
   const DRAWER_TAB_KEY = 'md-st-drawer-tab-v1';
 
-  const COLORS = [
-    { id: 'yellow', label: 'Important', short: 'Imp', emoji: '🟡' },
-    { id: 'green', label: 'Definition', short: 'Def', emoji: '🟢' },
-    { id: 'pink', label: 'Warning', short: 'Warn', emoji: '🩷' },
-    { id: 'blue', label: 'Review', short: 'Rev', emoji: '🔵' },
-  ];
-  const COLOR_MAP = Object.fromEntries(COLORS.map((c) => [c.id, c]));
+  const COLORS = Object.freeze([
+    Object.freeze({ id: 'yellow', label: 'Important', short: 'Imp', emoji: '🟡' }),
+    Object.freeze({ id: 'green', label: 'Definition', short: 'Def', emoji: '🟢' }),
+    Object.freeze({ id: 'pink', label: 'Warning', short: 'Warn', emoji: '🩷' }),
+    Object.freeze({ id: 'blue', label: 'Review', short: 'Rev', emoji: '🔵' }),
+  ]);
+  const COLOR_MAP = Object.freeze(Object.fromEntries(COLORS.map((c) => [c.id, c])));
   const DEFAULT_COLOR = 'yellow';
 
   const SEL_BAR_TIMEOUT_MS = 4500;
   const FLASH_DURATION_MS = 950;
+  const TOAST_DURATION_MS = 2000;
 
-  const ICONS = {
-    note: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
-    trash: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
-    copy: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
-    download: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`,
-    json: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>`,
-  };
+  const HTML_ESCAPE_MAP = Object.freeze({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  });
+  const HTML_ESCAPE_RE = /[&<>"']/g;
+  const WHITESPACE_RE = /\s+/g;
+  const LINE_SPLIT_RE = /\r?\n/;
+  const NON_ALNUM_RE = /[^a-z0-9]+/g;
+  const EDGE_DASH_RE = /^-+|-+$/g;
 
-  /* ==========================================================
-     State
-     ========================================================== */
+  const ICONS = Object.freeze({
+    note: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    trash: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+    copy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
+    download: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
+    json: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>',
+  });
+
+  /* ==========================================================================
+     2. Runtime State
+     ========================================================================== */
   let activeColor = DEFAULT_COLOR;
   let activeDrawerTab = 'outline'; // 'outline' | 'highlights'
-  let activeColorFilter = 'all'; // 'all' | 'notes' | colorId
+  let activeColorFilter = 'all';   // 'all' | 'notes' | colorId
   let cachedDocHash = null;
-  let metaMap = {}; // { [hlId]: { color, note, updatedAt } }
+  let metaMap = {};                // { [hlId]: { color, note, updatedAt } }
   let prevHighlights = [];
   let hasBootstrapped = false;
 
@@ -68,9 +92,9 @@
   let toastTimer = null;
   let observer = null;
 
-  /* ==========================================================
-     Utilities (Exact Doc Hash Parity with preview.js & highlight-history.js)
-     ========================================================== */
+  /* ==========================================================================
+     3. Utilities (Exact Doc Hash Parity with preview.js & highlight-history.js)
+     ========================================================================== */
   function hashString(str) {
     let h = 2166136261;
     for (let i = 0; i < str.length; i++) {
@@ -82,11 +106,14 @@
 
   function getHeadingCleanText(headingEl) {
     if (!headingEl) return '';
-    return Array.from(headingEl.childNodes)
-      .filter((n) => !(n.nodeType === 1 && n.classList.contains('md-anchor-link')))
-      .map((n) => n.textContent)
-      .join('')
-      .trim();
+    let text = '';
+    const nodes = headingEl.childNodes;
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (n.nodeType === 1 && n.classList.contains('md-anchor-link')) continue;
+      text += n.textContent || '';
+    }
+    return text.trim();
   }
 
   function getDocHash() {
@@ -96,17 +123,9 @@
     return hashString(`${path}|${title}|${firstHeading}`);
   }
 
-  function getHighlightKey() {
-    return HIGHLIGHT_STORAGE_PREFIX + getDocHash();
-  }
-
-  function getHistoryKey() {
-    return HISTORY_STORAGE_PREFIX + getDocHash();
-  }
-
-  function getMetaKey() {
-    return META_STORAGE_PREFIX + getDocHash();
-  }
+  const getHighlightKey = () => HIGHLIGHT_STORAGE_PREFIX + getDocHash();
+  const getHistoryKey = () => HISTORY_STORAGE_PREFIX + getDocHash();
+  const getMetaKey = () => META_STORAGE_PREFIX + getDocHash();
 
   function escapeAttr(val) {
     if (window.CSS && typeof window.CSS.escape === 'function') {
@@ -116,12 +135,7 @@
   }
 
   function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+    return String(str ?? '').replace(HTML_ESCAPE_RE, (ch) => HTML_ESCAPE_MAP[ch]);
   }
 
   function normalizeColor(color) {
@@ -129,26 +143,26 @@
   }
 
   function truncate(str, maxLen = 140) {
-    const clean = String(str || '').replace(/\s+/g, ' ').trim();
+    const clean = String(str || '').replace(WHITESPACE_RE, ' ').trim();
     return clean.length > maxLen ? `${clean.slice(0, maxLen)}…` : clean;
+  }
+
+  const stopEvent = (e) => e.stopPropagation();
+
+  function isolateEvents(el, events = ISOLATE_EVENTS) {
+    for (let i = 0; i < events.length; i++) {
+      el.addEventListener(events[i], stopEvent);
+    }
   }
 
   function isStudyUI(node) {
     if (!node) return false;
     const el = node.nodeType === 1 ? node : node.parentElement;
-    if (!el || !el.closest) return false;
-    return Boolean(
-      el.closest(
-        `#${IDS.colorBtn}, #${IDS.palette}, #${IDS.tabs}, #${IDS.hlPane}, #${IDS.popover}, #${IDS.selBar}, #${IDS.tooltip}`
-      )
-    );
+    return Boolean(el && el.closest && el.closest(STUDY_UI_SELECTOR));
   }
 
   function isEditable(target) {
-    if (!target || !target.closest) return false;
-    return Boolean(
-      target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]')
-    );
+    return Boolean(target && target.closest && target.closest(EDITABLE_SELECTOR));
   }
 
   function showToast(message) {
@@ -163,14 +177,19 @@
     toast.textContent = message;
     toast.classList.add('is-visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toast.classList.remove('is-visible');
-    }, 2000);
+    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), TOAST_DURATION_MS);
   }
 
-  /* ==========================================================
-     Storage Helpers
-     ========================================================== */
+  function getVisibleMarks(hlId = null) {
+    const selector = hlId
+      ? `mark.md-perm-highlight[data-hl-id="${escapeAttr(hlId)}"]:not([data-hh-tombstone])`
+      : VISIBLE_MARK_SELECTOR;
+    return Array.from(document.querySelectorAll(selector));
+  }
+
+  /* ==========================================================================
+     4. Storage Helpers
+     ========================================================================== */
   function loadPrefs() {
     try {
       activeColor = normalizeColor(localStorage.getItem(ACTIVE_COLOR_KEY));
@@ -250,8 +269,7 @@
   function saveMeta() {
     const key = getMetaKey();
     try {
-      const keys = Object.keys(metaMap);
-      if (!keys.length) {
+      if (!Object.keys(metaMap).length) {
         localStorage.removeItem(key);
       } else {
         localStorage.setItem(key, JSON.stringify(metaMap));
@@ -283,25 +301,31 @@
     renderHighlightsList();
   }
 
-  function getVisibleMarks(hlId = null) {
-    const selector = hlId
-      ? `mark.md-perm-highlight[data-hl-id="${escapeAttr(hlId)}"]:not([data-hh-tombstone])`
-      : 'mark.md-perm-highlight[data-hl-id]:not([data-hh-tombstone])';
-    return Array.from(document.querySelectorAll(selector));
-  }
-
-  /* ==========================================================
-     Sync Metadata, Merge Note Preservation & DOM Attributes
-     ========================================================== */
+  /* ==========================================================================
+     5. Metadata Sync, Merge Note Preservation & DOM Attributes
+     ========================================================================== */
   function applyMetaToDom(hlId = null) {
     const marks = getVisibleMarks(hlId);
-    marks.forEach((mark) => {
+    if (!marks.length) return;
+
+    const metaCache = new Map();
+    const getCachedMeta = (id) => {
+      if (!metaCache.has(id)) metaCache.set(id, getMeta(id));
+      return metaCache.get(id);
+    };
+
+    const grouped = hlId ? null : new Map();
+
+    for (let i = 0; i < marks.length; i++) {
+      const mark = marks[i];
       const id = mark.dataset.hlId;
-      if (!id) return;
-      const meta = getMeta(id);
+      if (!id) continue;
+
+      const meta = getCachedMeta(id);
       if (mark.dataset.hlColor !== meta.color) {
         mark.dataset.hlColor = meta.color;
       }
+
       const hasNote = Boolean(meta.note && meta.note.trim());
       if (hasNote) {
         if (mark.dataset.hlHasNote !== '1') mark.dataset.hlHasNote = '1';
@@ -316,30 +340,34 @@
       if (mark.title !== wantTitle) {
         mark.title = wantTitle;
       }
-    });
 
-    // Put a tiny visual note icon only on the LAST segment of a multi-node highlight
-    if (!hlId) {
-      const grouped = new Map();
-      marks.forEach((m) => {
-        const id = m.dataset.hlId;
-        if (!grouped.has(id)) grouped.set(id, []);
-        grouped.get(id).push(m);
-      });
+      if (grouped) {
+        let list = grouped.get(id);
+        if (!list) {
+          list = [];
+          grouped.set(id, list);
+        }
+        list.push(mark);
+      }
+    }
+
+    // Place tiny visual note icon only on the LAST segment of a multi-node highlight
+    if (grouped) {
       grouped.forEach((list, id) => {
-        const hasNote = Boolean(getMeta(id).note.trim());
-        list.forEach((m, idx) => {
-          const isEnd = hasNote && idx === list.length - 1;
-          if (isEnd) m.dataset.hlNoteEnd = '1';
-          else delete m.dataset.hlNoteEnd;
-        });
+        const hasNote = Boolean(getCachedMeta(id).note.trim());
+        const lastIdx = list.length - 1;
+        for (let idx = 0; idx < list.length; idx++) {
+          if (hasNote && idx === lastIdx) list[idx].dataset.hlNoteEnd = '1';
+          else delete list[idx].dataset.hlNoteEnd;
+        }
       });
     } else {
-      marks.forEach((m, idx) => {
-        const hasNote = Boolean(getMeta(hlId).note.trim());
-        if (hasNote && idx === marks.length - 1) m.dataset.hlNoteEnd = '1';
-        else delete m.dataset.hlNoteEnd;
-      });
+      const hasNote = Boolean(getCachedMeta(hlId).note.trim());
+      const lastIdx = marks.length - 1;
+      for (let idx = 0; idx < marks.length; idx++) {
+        if (hasNote && idx === lastIdx) marks[idx].dataset.hlNoteEnd = '1';
+        else delete marks[idx].dataset.hlNoteEnd;
+      }
     }
   }
 
@@ -358,26 +386,26 @@
       added.forEach((entry) => {
         if (metaMap[entry.id]) return;
 
-        // Detect overlapping merge: preserve any sticky notes from replaced highlight(s)
-        const overlappingOld = disappeared.filter(
-          (old) =>
+        // Detect overlapping merge: preserve sticky notes from replaced highlight(s)
+        const mergedNotes = [];
+        const seenNotes = new Set();
+        for (let i = 0; i < disappeared.length; i++) {
+          const old = disappeared[i];
+          if (
             typeof old.start === 'number' &&
             typeof old.end === 'number' &&
             typeof entry.start === 'number' &&
             typeof entry.end === 'number' &&
             old.start <= entry.end &&
             old.end >= entry.start
-        );
-
-        const mergedNotes = [];
-        const seenNotes = new Set();
-        overlappingOld.forEach((old) => {
-          const oldNote = metaMap[old.id]?.note?.trim();
-          if (oldNote && !seenNotes.has(oldNote)) {
-            seenNotes.add(oldNote);
-            mergedNotes.push(oldNote);
+          ) {
+            const oldNote = metaMap[old.id]?.note?.trim();
+            if (oldNote && !seenNotes.has(oldNote)) {
+              seenNotes.add(oldNote);
+              mergedNotes.push(oldNote);
+            }
           }
-        });
+        }
 
         metaMap[entry.id] = {
           color: activeColor,
@@ -432,18 +460,22 @@
     });
   }
 
-  /* ==========================================================
-     Section Context, Jump & Delete (Undo-Safe via highlight-history.js)
-     ========================================================== */
-  function getSectionLabelForElement(el) {
-    if (!el) return '';
-    const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4')).filter(
+  /* ==========================================================================
+     6. Section Context, Jump & Delete (Undo-Safe via highlight-history.js)
+     ========================================================================== */
+  function getDocumentHeadings() {
+    return Array.from(document.querySelectorAll('h1, h2, h3, h4')).filter(
       (h) => !h.closest(`#${IDS.tocDrawer}`)
     );
+  }
+
+  function getSectionLabelForElement(el, cachedHeadings = null) {
+    if (!el) return '';
+    const headings = cachedHeadings || getDocumentHeadings();
     let nearest = null;
-    for (const h of headings) {
-      const pos = h.compareDocumentPosition(el);
-      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) {
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i];
+      if (h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) {
         nearest = h;
       } else {
         break;
@@ -452,9 +484,9 @@
     return nearest ? getHeadingCleanText(nearest) : '';
   }
 
-  function getSectionForHighlightId(hlId) {
+  function getSectionForHighlightId(hlId, cachedHeadings = null) {
     const mark = getVisibleMarks(hlId)[0];
-    return getSectionLabelForElement(mark);
+    return getSectionLabelForElement(mark, cachedHeadings);
   }
 
   function flashHighlight(hlId) {
@@ -478,7 +510,7 @@
   }
 
   function removeOrphanHighlight(hlId) {
-    // 1. Active highlights storage (md-highlights-v1:<hash>) se remove karein
+    // 1. Remove from active highlights storage (md-highlights-v1:<hash>)
     try {
       const key = getHighlightKey();
       const raw = localStorage.getItem(key);
@@ -486,18 +518,15 @@
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           const next = parsed.filter((h) => h && h.id !== hlId);
-          if (next.length) {
-            localStorage.setItem(key, JSON.stringify(next));
-          } else {
-            localStorage.removeItem(key);
-          }
+          if (next.length) localStorage.setItem(key, JSON.stringify(next));
+          else localStorage.removeItem(key);
         }
       }
     } catch {
       // ignore
     }
 
-    // 2. Undo/Redo history pool aur snapshots se bhi clean karein
+    // 2. Clean from undo/redo history pool and snapshots
     try {
       const hKey = getHistoryKey();
       const hRaw = localStorage.getItem(hKey);
@@ -519,13 +548,12 @@
       // ignore
     }
 
-    // 3. Meta (color/note) remove karein aur UI update karein
+    // 3. Remove meta (color/note) and sync UI
     if (metaMap[hlId]) {
       delete metaMap[hlId];
       saveMeta();
     }
 
-    // Cross-module listeners (e.g. HUD count badge) ko notify karein
     prevHighlights = readHighlights();
     updateTabBadge(prevHighlights.length);
     const hudCount = document.querySelector(`#${IDS.hhGroup} [data-hh-role="count"]`);
@@ -541,25 +569,35 @@
 
     const mark = getVisibleMarks(hlId)[0];
     if (!mark) {
-      // DOM mein highlight na ho to direct storage + history + meta se remove karein
       removeOrphanHighlight(hlId);
       return;
     }
 
-    // Delegate directly to highlight-history.js capture-phase Alt+Click handler
-    // so deletion stays 100% undoable (Alt+Z / Ctrl+Z) with tombstone sync!
-    const evt = new MouseEvent('click', {
-      bubbles: true,
-      cancelable: true,
-      altKey: true,
-    });
-    mark.dispatchEvent(evt);
+    // Delegate to highlight-history.js capture-phase Alt+Click handler for undoable deletion
+    mark.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, altKey: true }));
     scheduleSync();
   }
 
-  /* ==========================================================
-     HUD Active-Color Button & Palette Popover
-     ========================================================== */
+  /* ==========================================================================
+     7. Floating UI: Palette, Quick-Pick Bar, Popover & Tooltip
+     ========================================================================== */
+  function positionFloatingBox(box, anchorEl, gap = 8) {
+    const rect = anchorEl.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    let left = rect.left + rect.width / 2 - boxRect.width / 2;
+    left = Math.max(10, Math.min(vw - boxRect.width - 10, left));
+
+    let top = rect.top - boxRect.height - gap;
+    if (top < 56) top = rect.bottom + gap;
+    if (top + boxRect.height > vh - 10) top = Math.max(12, vh - boxRect.height - 12);
+
+    box.style.left = `${Math.round(left)}px`;
+    box.style.top = `${Math.round(top)}px`;
+  }
+
   function injectHudColorButton() {
     const group = document.getElementById(IDS.hhGroup);
     if (!group) return false;
@@ -575,10 +613,7 @@
       btn.setAttribute('aria-expanded', 'false');
       btn.innerHTML = `<span class="md-st-swatch-dot" data-color="${activeColor}"></span>`;
 
-      ['mousedown', 'mouseup', 'dblclick'].forEach((ev) =>
-        btn.addEventListener(ev, (e) => e.stopPropagation())
-      );
-
+      isolateEvents(btn);
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -586,11 +621,8 @@
       });
 
       const toggleBtn = group.querySelector('[data-hh-action="toggle"]');
-      if (toggleBtn) {
-        toggleBtn.insertAdjacentElement('afterend', btn);
-      } else {
-        group.appendChild(btn);
-      }
+      if (toggleBtn) toggleBtn.insertAdjacentElement('afterend', btn);
+      else group.appendChild(btn);
 
       // Clicking "N HL" badge opens the drawer straight on Highlights tab
       const countEl = group.querySelector('[data-hh-role="count"]');
@@ -629,8 +661,7 @@
   }
 
   function closePalette() {
-    const palette = document.getElementById(IDS.palette);
-    if (palette) palette.remove();
+    document.getElementById(IDS.palette)?.remove();
     document.getElementById(IDS.colorBtn)?.setAttribute('aria-expanded', 'false');
   }
 
@@ -688,26 +719,25 @@
     });
     palette.appendChild(openBtn);
 
-    ['mousedown', 'mouseup', 'dblclick'].forEach((ev) =>
-      palette.addEventListener(ev, (e) => e.stopPropagation())
-    );
+    isolateEvents(palette);
 
     // Mount inside #md-floating-hud so highlight-history.js skips it automatically
     hud.appendChild(palette);
     const hudRect = hud.getBoundingClientRect();
     const btnRect = btn.getBoundingClientRect();
-    const rightOffset = Math.max(0, Math.round(hudRect.right - btnRect.right - 20));
-    palette.style.right = `${rightOffset}px`;
+    palette.style.right = `${Math.max(0, Math.round(hudRect.right - btnRect.right - 20))}px`;
     btn.setAttribute('aria-expanded', 'true');
   }
 
-  /* ==========================================================
-     Floating Quick-Pick Bar (Right After Selecting Text)
-     ========================================================== */
   function closeSelBar() {
     clearTimeout(selBarTimer);
     selBarTimer = null;
     document.getElementById(IDS.selBar)?.remove();
+  }
+
+  function resetSelBarTimer() {
+    clearTimeout(selBarTimer);
+    selBarTimer = setTimeout(closeSelBar, SEL_BAR_TIMEOUT_MS);
   }
 
   function showSelectionBar(hlId, anchorEl) {
@@ -726,7 +756,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `md-st-selbar-swatch${c.id === currentColor ? ' is-active' : ''}`;
-      btn.title = `${c.label}`;
+      btn.title = c.label;
       btn.setAttribute('aria-label', `Change to ${c.label}`);
       btn.innerHTML = `<span class="md-st-swatch-dot" data-color="${c.id}"></span>`;
       btn.addEventListener('click', (e) => {
@@ -772,45 +802,13 @@
     });
     bar.appendChild(delBtn);
 
-    ['mousedown', 'mouseup', 'dblclick'].forEach((ev) =>
-      bar.addEventListener(ev, (e) => e.stopPropagation())
-    );
-
+    isolateEvents(bar);
     bar.addEventListener('mouseenter', () => clearTimeout(selBarTimer));
-    bar.addEventListener('mouseleave', () => resetSelBarTimer());
+    bar.addEventListener('mouseleave', resetSelBarTimer);
 
     document.body.appendChild(bar);
     positionFloatingBox(bar, anchorEl, 8);
     resetSelBarTimer();
-  }
-
-  function resetSelBarTimer() {
-    clearTimeout(selBarTimer);
-    selBarTimer = setTimeout(closeSelBar, SEL_BAR_TIMEOUT_MS);
-  }
-
-  /* ==========================================================
-     Sticky Note & Recolor Popover (Click Any Highlight)
-     ========================================================== */
-  function positionFloatingBox(box, anchorEl, gap = 8) {
-    const rect = anchorEl.getBoundingClientRect();
-    const boxRect = box.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-
-    let left = rect.left + rect.width / 2 - boxRect.width / 2;
-    left = Math.max(10, Math.min(vw - boxRect.width - 10, left));
-
-    let top = rect.top - boxRect.height - gap;
-    if (top < 56) {
-      top = rect.bottom + gap;
-    }
-    if (top + boxRect.height > vh - 10) {
-      top = Math.max(12, vh - boxRect.height - 12);
-    }
-
-    box.style.left = `${Math.round(left)}px`;
-    box.style.top = `${Math.round(top)}px`;
   }
 
   function closePopover() {
@@ -875,8 +873,7 @@
       closePopover();
     });
 
-    topRow.appendChild(swatches);
-    topRow.appendChild(closeBtn);
+    topRow.append(swatches, closeBtn);
 
     // Row 2: Sticky note textarea
     const textarea = document.createElement('textarea');
@@ -953,16 +950,10 @@
     });
 
     rightBtns.appendChild(saveBtn);
-    actions.appendChild(delBtn);
-    actions.appendChild(rightBtns);
+    actions.append(delBtn, rightBtns);
+    pop.append(topRow, textarea, actions);
 
-    pop.appendChild(topRow);
-    pop.appendChild(textarea);
-    pop.appendChild(actions);
-
-    ['mousedown', 'mouseup', 'dblclick', 'click'].forEach((ev) =>
-      pop.addEventListener(ev, (e) => e.stopPropagation())
-    );
+    isolateEvents(pop, ['mousedown', 'mouseup', 'dblclick', 'click']);
 
     document.body.appendChild(pop);
     positionFloatingBox(pop, targetMark, 10);
@@ -975,9 +966,6 @@
     }
   }
 
-  /* ==========================================================
-     Note Hover Tooltip (Pure CSS Pseudo-Label: Zero Text Pollution)
-     ========================================================== */
   function hideTooltip() {
     clearTimeout(tooltipTimer);
     tooltipTimer = null;
@@ -986,32 +974,29 @@
 
   function showTooltip(mark, noteText) {
     hideTooltip();
-    if (!noteText || !noteText.trim() || activePopoverId) return;
-    if (document.body.classList.contains('is-alt-pressed')) return;
+    const trimmed = noteText ? noteText.trim() : '';
+    if (!trimmed || activePopoverId || document.body.classList.contains('is-alt-pressed')) return;
 
     const tip = document.createElement('div');
     tip.id = IDS.tooltip;
     tip.className = 'md-st-tooltip';
-    tip.dataset.text = noteText.trim().length > 220 ? `${noteText.trim().slice(0, 220)}…` : noteText.trim();
+    tip.dataset.text = trimmed.length > 220 ? `${trimmed.slice(0, 220)}…` : trimmed;
     tip.setAttribute('aria-hidden', 'true');
     document.body.appendChild(tip);
     positionFloatingBox(tip, mark, 8);
   }
 
-  /* ==========================================================
-     Export Highlights (Markdown & JSON — Copy + Download)
-     ========================================================== */
+  /* ==========================================================================
+     8. Export Highlights (Markdown & JSON — Copy + Download)
+     ========================================================================== */
   function getSafeFilenameBase() {
     const firstH = getHeadingCleanText(document.querySelector('h1, h2'));
     const raw = (firstH || document.title || 'markdown-notes').toLowerCase();
-    const slug = raw
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 50);
-    return slug || 'markdown-notes';
+    return raw.replace(NON_ALNUM_RE, '-').replace(EDGE_DASH_RE, '').slice(0, 50) || 'markdown-notes';
   }
 
   function collectExportItems() {
+    const headings = getDocumentHeadings();
     return readHighlights().map((h) => {
       const meta = getMeta(h.id);
       const colorInfo = COLOR_MAP[meta.color] || COLOR_MAP[DEFAULT_COLOR];
@@ -1020,8 +1005,8 @@
         color: meta.color,
         label: colorInfo.label,
         emoji: colorInfo.emoji,
-        section: getSectionForHighlightId(h.id) || 'General',
-        text: h.text.replace(/\s+/g, ' ').trim(),
+        section: getSectionForHighlightId(h.id, headings) || 'General',
+        text: h.text.replace(WHITESPACE_RE, ' ').trim(),
         note: meta.note.trim(),
         start: h.start ?? 0,
         end: h.end ?? 0,
@@ -1041,23 +1026,22 @@
       '',
     ];
 
-    // Group sequentially by section while preserving reading order
     let lastSection = null;
-    items.forEach((item) => {
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
       if (item.section !== lastSection) {
-        lines.push(`## ${item.section}`);
-        lines.push('');
+        lines.push(`## ${item.section}`, '');
         lastSection = item.section;
       }
       lines.push(`- ${item.emoji} **[${item.label}]** ${item.text}`);
       if (item.note) {
-        const noteLines = item.note.split(/\r?\n/).map((l) => `  ${l}`).join('\n');
-        lines.push(`  > **Note:**\n${noteLines.replace(/^  /gm, '  > ')}`);
+        const quoted = item.note.split(LINE_SPLIT_RE).map((l) => `  > ${l}`).join('\n');
+        lines.push(`  > **Note:**\n${quoted}`);
       }
       lines.push('');
-    });
+    }
 
-    return lines.join('\n').trim() + '\n';
+    return `${lines.join('\n').trim()}\n`;
   }
 
   function buildJsonExport() {
@@ -1084,7 +1068,7 @@
         return true;
       }
     } catch {
-      // Fallback below
+      // fallback below
     }
     try {
       const ta = document.createElement('textarea');
@@ -1120,9 +1104,9 @@
     }
   }
 
-  /* ==========================================================
-     #md-toc-drawer Upgrade: Outline | Highlights Tab
-     ========================================================== */
+  /* ==========================================================================
+     9. Drawer Upgrade (#md-toc-drawer: Outline | Highlights Tab)
+     ========================================================================== */
   function ensureDrawerTabs() {
     const drawer = document.getElementById(IDS.tocDrawer);
     if (!drawer) return false;
@@ -1179,8 +1163,7 @@
         <div class="md-st-hl-list"></div>
       `;
 
-      const hlSearch = pane.querySelector('.md-st-hl-search');
-      hlSearch.addEventListener('input', () => renderHighlightsList());
+      pane.querySelector('.md-st-hl-search').addEventListener('input', renderHighlightsList);
 
       pane.querySelector('.md-st-filter-row').addEventListener('click', (e) => {
         const chip = e.target.closest('button[data-st-filter]');
@@ -1246,7 +1229,7 @@
   }
 
   function updateTabBadge(count) {
-    const el = document.querySelector(`[data-st-role="tab-count"]`);
+    const el = document.querySelector('[data-st-role="tab-count"]');
     if (el) el.textContent = String(count);
   }
 
@@ -1273,19 +1256,17 @@
     if (tocList) tocList.hidden = isHl;
     if (hlPane) hlPane.hidden = !isHl;
 
-    if (isHl) {
-      renderHighlightsList();
-    }
+    if (isHl) renderHighlightsList();
   }
 
   function switchDrawerTab(tab) {
     saveDrawerTab(tab);
     applyDrawerTabState();
-    if (activeDrawerTab === 'highlights') {
-      setTimeout(() => document.querySelector(`#${IDS.hlPane} .md-st-hl-search`)?.focus(), 20);
-    } else {
-      setTimeout(() => document.querySelector(`#${IDS.tocDrawer} .md-toc-search`)?.focus(), 20);
-    }
+    const targetSel =
+      activeDrawerTab === 'highlights'
+        ? `#${IDS.hlPane} .md-st-hl-search`
+        : `#${IDS.tocDrawer} .md-toc-search`;
+    setTimeout(() => document.querySelector(targetSel)?.focus(), 20);
   }
 
   function openHighlightsTab() {
@@ -1318,26 +1299,55 @@
     const all = readHighlights();
     updateTabBadge(all.length);
 
-    const filtered = all.filter((h) => {
-      const meta = getMeta(h.id);
-      if (activeColorFilter === 'notes' && !meta.note.trim()) return false;
-      if (
-        activeColorFilter !== 'all' &&
-        activeColorFilter !== 'notes' &&
-        meta.color !== activeColorFilter
-      ) {
-        return false;
-      }
-      if (!query) return true;
-      const section = getSectionForHighlightId(h.id).toLowerCase();
-      return (
-        h.text.toLowerCase().includes(query) ||
-        meta.note.toLowerCase().includes(query) ||
-        section.includes(query)
-      );
-    });
+    const headings = getDocumentHeadings();
+    const cards = [];
 
-    if (!filtered.length) {
+    for (let i = 0; i < all.length; i++) {
+      const h = all[i];
+      const meta = getMeta(h.id);
+      const hasNote = Boolean(meta.note.trim());
+
+      if (activeColorFilter === 'notes' && !hasNote) continue;
+      if (activeColorFilter !== 'all' && activeColorFilter !== 'notes' && meta.color !== activeColorFilter) {
+        continue;
+      }
+
+      const section = getSectionForHighlightId(h.id, headings);
+      if (
+        query &&
+        !h.text.toLowerCase().includes(query) &&
+        !meta.note.toLowerCase().includes(query) &&
+        !section.toLowerCase().includes(query)
+      ) {
+        continue;
+      }
+
+      const colorInfo = COLOR_MAP[meta.color] || COLOR_MAP[DEFAULT_COLOR];
+      const noteHtml = hasNote ? `<div class="md-st-hl-note">${escapeHtml(meta.note)}</div>` : '';
+      const secHtml = section
+        ? `<span class="md-st-hl-sec" title="${escapeHtml(section)}">§ ${escapeHtml(truncate(section, 26))}</span>`
+        : '';
+
+      cards.push(`
+        <div class="md-st-hl-card" data-hl-id="${escapeHtml(h.id)}" data-color="${meta.color}" role="button" tabindex="0">
+          <div class="md-st-hl-card-top">
+            <span class="md-st-hl-tag">
+              <span class="md-st-swatch-dot" data-color="${meta.color}"></span>
+              ${escapeHtml(colorInfo.label)}
+            </span>
+            ${secHtml}
+          </div>
+          <div class="md-st-hl-text">${escapeHtml(truncate(h.text, 170))}</div>
+          ${noteHtml}
+          <div class="md-st-hl-card-actions">
+            <button type="button" class="md-st-mini-btn" data-st-card-action="note" title="${hasNote ? 'Edit note & color' : 'Add note / recolor'}">${ICONS.note}<span>${hasNote ? 'Edit Note' : 'Note'}</span></button>
+            <button type="button" class="md-st-mini-btn is-danger" data-st-card-action="delete" title="Remove highlight (undoable)">${ICONS.trash}</button>
+          </div>
+        </div>
+      `);
+    }
+
+    if (!cards.length) {
       const msg = all.length
         ? 'No highlights match your filter.'
         : 'No highlights yet. Select text in the document to highlight it!';
@@ -1345,48 +1355,28 @@
       return;
     }
 
-    listEl.innerHTML = filtered
-      .map((h) => {
-        const meta = getMeta(h.id);
-        const colorInfo = COLOR_MAP[meta.color] || COLOR_MAP[DEFAULT_COLOR];
-        const section = getSectionForHighlightId(h.id);
-        const noteHtml = meta.note.trim()
-          ? `<div class="md-st-hl-note">${escapeHtml(meta.note)}</div>`
-          : '';
-        return `
-          <div class="md-st-hl-card" data-hl-id="${escapeHtml(h.id)}" data-color="${meta.color}" role="button" tabindex="0">
-            <div class="md-st-hl-card-top">
-              <span class="md-st-hl-tag">
-                <span class="md-st-swatch-dot" data-color="${meta.color}"></span>
-                ${escapeHtml(colorInfo.label)}
-              </span>
-              ${section ? `<span class="md-st-hl-sec" title="${escapeHtml(section)}">§ ${escapeHtml(truncate(section, 26))}</span>` : ''}
-            </div>
-            <div class="md-st-hl-text">${escapeHtml(truncate(h.text, 170))}</div>
-            ${noteHtml}
-            <div class="md-st-hl-card-actions">
-              <button type="button" class="md-st-mini-btn" data-st-card-action="note" title="${meta.note.trim() ? 'Edit note & color' : 'Add note / recolor'}">${ICONS.note}<span>${meta.note.trim() ? 'Edit Note' : 'Note'}</span></button>
-              <button type="button" class="md-st-mini-btn is-danger" data-st-card-action="delete" title="Remove highlight (undoable)">${ICONS.trash}</button>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
+    listEl.innerHTML = cards.join('');
   }
 
-  /* ==========================================================
-     Event Bindings
-     ========================================================== */
+  /* ==========================================================================
+     10. Event Bindings, Observer & Init
+     ========================================================================== */
+  function matchesHighlightNode(node) {
+    return (
+      node.nodeType === 1 &&
+      Boolean(
+        node.matches?.(VISIBLE_MARK_SELECTOR) ||
+          node.querySelector?.(VISIBLE_MARK_SELECTOR)
+      )
+    );
+  }
+
   function bindEvents() {
-    // 1. After mouseup text selection in document, sync and show quick swatch bar
     document.addEventListener('mouseup', (e) => {
-      if (e.button !== 0 || e.altKey) return;
-      if (isStudyUI(e.target)) return;
-      if (isEditable(e.target)) return;
+      if (e.button !== 0 || e.altKey || isStudyUI(e.target) || isEditable(e.target)) return;
       setTimeout(() => scheduleSync({ allowSelBar: true }), 40);
     });
 
-    // 2. Click on existing highlight -> open Recolor & Sticky Note popover
     document.addEventListener('click', (e) => {
       if (e.altKey) {
         hideTooltip();
@@ -1398,7 +1388,6 @@
 
       if (isStudyUI(e.target)) return;
 
-      // Click outside floating menus closes them
       if (!e.target.closest?.(`#${IDS.colorBtn}, #${IDS.palette}`)) {
         closePalette();
       }
@@ -1406,13 +1395,9 @@
       const sel = window.getSelection();
       if (sel && !sel.isCollapsed) return;
 
-      const mark = e.target.closest?.(
-        'mark.md-perm-highlight[data-hl-id]:not([data-hh-tombstone])'
-      );
+      const mark = e.target.closest?.(VISIBLE_MARK_SELECTOR);
       if (mark) {
-        // Respect links inside highlighted text
         if (e.target.closest?.('a[href]')) return;
-        // Stop bubbling so clicking a highlight inside a cumulative <li> doesn't toggle step
         e.stopPropagation();
         openPopover(mark.dataset.hlId, mark, false);
         return;
@@ -1422,11 +1407,8 @@
       closeSelBar();
     });
 
-    // 3. Hover note tooltip
     document.addEventListener('mouseover', (e) => {
-      const mark = e.target.closest?.(
-        'mark.md-perm-highlight[data-hl-id]:not([data-hh-tombstone])'
-      );
+      const mark = e.target.closest?.(VISIBLE_MARK_SELECTOR);
       if (!mark || isStudyUI(e.target)) return;
       const note = getMeta(mark.dataset.hlId).note;
       if (!note.trim()) return;
@@ -1436,12 +1418,10 @@
 
     document.addEventListener('mouseout', (e) => {
       const mark = e.target.closest?.('mark.md-perm-highlight[data-hl-id]');
-      if (!mark) return;
-      if (mark.contains(e.relatedTarget)) return;
+      if (!mark || mark.contains(e.relatedTarget)) return;
       hideTooltip();
     });
 
-    // 4. Keyboard shortcuts & Escape closing
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (document.getElementById(IDS.popover)) {
@@ -1456,28 +1436,23 @@
           closePalette();
           return;
         }
-        if (document.getElementById(IDS.selBar)) {
-          closeSelBar();
-        }
+        if (document.getElementById(IDS.selBar)) closeSelBar();
         hideTooltip();
       }
 
-      // Alt+Shift+L opens Highlights tab in drawer
-      if (e.altKey && e.shiftKey && !(e.ctrlKey || e.metaKey) && (e.key || '').toLowerCase() === 'l') {
+      const key = (e.key || '').toLowerCase();
+      if (e.altKey && e.shiftKey && !(e.ctrlKey || e.metaKey) && key === 'l') {
         e.preventDefault();
         e.stopPropagation();
         openHighlightsTab();
         return;
       }
 
-      // Re-sync after Undo/Redo/Clear shortcuts
-      const k = (e.key || '').toLowerCase();
-      if ((k === 'z' || k === 'y' || k === 'h') && (e.altKey || e.ctrlKey || e.metaKey)) {
+      if ((key === 'z' || key === 'y' || key === 'h') && (e.altKey || e.ctrlKey || e.metaKey)) {
         setTimeout(() => scheduleSync(), 35);
       }
     });
 
-    // Hide popups on scroll to avoid drifting anchors
     window.addEventListener(
       'scroll',
       () => {
@@ -1492,19 +1467,14 @@
       { passive: true }
     );
 
-    // Sync after cross-panel storage updates
     window.addEventListener('storage', (e) => {
       if (!e.key) return;
-      if (
-        e.key.startsWith(HIGHLIGHT_STORAGE_PREFIX) ||
-        e.key.startsWith(META_STORAGE_PREFIX)
-      ) {
+      if (e.key.startsWith(HIGHLIGHT_STORAGE_PREFIX) || e.key.startsWith(META_STORAGE_PREFIX)) {
         loadMetaForCurrentDoc(true);
         scheduleSync();
       }
     });
 
-    // Sync on VS Code live Markdown reload
     window.addEventListener('vscode.markdown.updateContent', () => {
       setTimeout(() => {
         injectHudColorButton();
@@ -1522,29 +1492,27 @@
       let needDrawer = false;
       let needHlSync = false;
 
-      for (const m of mutations) {
-        for (const n of m.addedNodes) {
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
+        for (let j = 0; j < m.addedNodes.length; j++) {
+          const n = m.addedNodes[j];
           if (n.nodeType !== 1) continue;
-          if (n.id === IDS.hhGroup || n.id === IDS.hud || n.querySelector?.(`#${IDS.hhGroup}`)) {
+          if (!needHud && (n.id === IDS.hhGroup || n.id === IDS.hud || n.querySelector?.(`#${IDS.hhGroup}`))) {
             needHud = true;
           }
-          if (n.id === IDS.tocDrawer || n.querySelector?.(`#${IDS.tocDrawer}`)) {
+          if (!needDrawer && (n.id === IDS.tocDrawer || n.querySelector?.(`#${IDS.tocDrawer}`))) {
             needDrawer = true;
           }
-          if (
-            n.matches?.('mark.md-perm-highlight[data-hl-id]:not([data-hh-tombstone])') ||
-            n.querySelector?.('mark.md-perm-highlight[data-hl-id]:not([data-hh-tombstone])')
-          ) {
+          if (!needHlSync && matchesHighlightNode(n)) {
             needHlSync = true;
           }
         }
-        for (const n of m.removedNodes) {
-          if (n.nodeType !== 1) continue;
-          if (
-            n.matches?.('mark.md-perm-highlight[data-hl-id]:not([data-hh-tombstone])') ||
-            n.querySelector?.('mark.md-perm-highlight[data-hl-id]:not([data-hh-tombstone])')
-          ) {
-            needHlSync = true;
+        if (!needHlSync) {
+          for (let j = 0; j < m.removedNodes.length; j++) {
+            if (matchesHighlightNode(m.removedNodes[j])) {
+              needHlSync = true;
+              break;
+            }
           }
         }
       }
@@ -1555,9 +1523,7 @@
       if (needDrawer || (document.getElementById(IDS.tocDrawer) && !document.getElementById(IDS.tabs))) {
         ensureDrawerTabs();
       }
-      if (needHlSync) {
-        scheduleSync();
-      }
+      if (needHlSync) scheduleSync();
     });
 
     observer.observe(document.body, { childList: true, subtree: true });

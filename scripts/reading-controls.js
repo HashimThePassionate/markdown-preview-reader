@@ -1,8 +1,13 @@
 (() => {
+  'use strict';
+
   if (window.__mdReadingControlsInitialized) return;
   window.__mdReadingControlsInitialized = true;
 
-  const IDS = {
+  /* ==========================================================================
+     1. Constants, Frozen Config & Precompiled Selectors
+     ========================================================================== */
+  const IDS = Object.freeze({
     hud: 'md-floating-hud',
     fontMenu: 'md-font-menu',
     themeMenu: 'md-theme-menu',
@@ -16,7 +21,7 @@
     fontPanel: 'md-rc-font-panel',
     searchBar: 'md-rc-search-bar',
     searchInput: 'md-rc-search-input',
-  };
+  });
 
   const STORAGE_KEY = 'md-reading-controls-v1';
   const FONT_MIN = 12;
@@ -26,9 +31,17 @@
   const LH_MAX = 2.3;
   const LH_STEP = 0.05;
   const MAX_SEARCH_MATCHES = 500;
-  const SUPPORTED_WIDTHS = ['680', '820', 'full'];
+  const TOAST_MS = 1700;
+  const SEARCH_DEBOUNCE_MS = 90;
+  const HYDRATE_DELAY_MS = 100;
+  const SUPPORTED_WIDTHS = Object.freeze(['680', '820', 'full']);
+
+  const TRAILING_ZERO_RE = /\.?0+$/;
 
   const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'LINK', 'META']);
+  const BLOCK_CHILD_TAGS = new Set(['P', 'UL', 'OL', 'PRE', 'BLOCKQUOTE', 'TABLE', 'LI']);
+  const LI_DIRECT_SKIP_TAGS = new Set(['P', 'UL', 'OL', 'PRE', 'BLOCKQUOTE', 'TABLE', 'DIV']);
+
   const EXTENSION_ROOT_IDS = new Set([
     IDS.hud,
     IDS.fontMenu,
@@ -46,37 +59,53 @@
     'md-st-tooltip',
   ]);
 
-  const ICONS = {
-    search: `
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"></circle>
-        <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-      </svg>
-    `,
-    focus: `
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
-        <circle cx="12" cy="12" r="3"></circle>
-      </svg>
-    `,
-    reset: `
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-        <path d="M3 3v5h5"></path>
-      </svg>
-    `,
-  };
+  const READING_UI_SELECTOR = `#${IDS.hudGroup}, #${IDS.fontPanel}, #${IDS.searchBar}`;
+  const EXTENSION_SELECTOR =
+    `#${IDS.hud}, #${IDS.fontMenu}, #${IDS.themeMenu}, #${IDS.tocDrawer}, #${IDS.tocOverlay}, ` +
+    `#${IDS.lightbox}, #${IDS.toast}, #${IDS.progressTrack}, #${IDS.searchBar}, ` +
+    `#md-st-palette, #md-st-popover, #md-st-selbar, #md-st-tooltip, #md-hh-tombstones`;
+  const EDITABLE_SELECTOR =
+    'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
+  const SEARCH_SKIP_SELECTOR =
+    'script, style, noscript, template, input, textarea, select, .md-code-header, .md-code-actions, .md-anchor-link';
+  const SEARCH_BLOCK_SELECTOR =
+    'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, td, th, summary, figcaption';
+  const SEARCH_EXCLUDE_MATCH_SELECTOR = '.md-code-header, .md-code-actions, .md-anchor-link';
 
-  const DEFAULT_PREFS = {
+  const ISOLATE_CLICK_EVENTS = Object.freeze(['mousedown', 'mouseup', 'click']);
+  const ISOLATE_PRESS_EVENTS = Object.freeze(['mousedown', 'mouseup']);
+
+  const ICONS = Object.freeze({
+    search:
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<circle cx="11" cy="11" r="7"></circle>' +
+        '<line x1="20" y1="20" x2="16.2" y2="16.2"></line>' +
+      '</svg>',
+    focus:
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>' +
+        '<circle cx="12" cy="12" r="3"></circle>' +
+      '</svg>',
+    reset:
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>' +
+        '<path d="M3 3v5h5"></path>' +
+      '</svg>',
+  });
+
+  const DEFAULT_PREFS = Object.freeze({
     fontSize: null,   // null = active font default from style.css
     lineHeight: null, // null = active font default from style.css
     width: 'full',    // '680' | '820' | 'full'
     focusMode: false,
-  };
+  });
 
   const supportsCustomHighlight =
     typeof window.Highlight === 'function' && Boolean(window.CSS && window.CSS.highlights);
 
+  /* ==========================================================================
+     2. Runtime State
+     ========================================================================== */
   let prefs = { ...DEFAULT_PREFS };
   let toastTimer = null;
   let focusRaf = null;
@@ -93,19 +122,18 @@
   let rootAttrObserver = null;
   let rehydrateTimer = null;
 
-  /* ==========================================================
-     Utilities & Persistence
-     ========================================================== */
-  function clamp(val, min, max) {
-    return Math.min(max, Math.max(min, val));
-  }
+  /* ==========================================================================
+     3. Utilities & Persistence
+     ========================================================================== */
+  const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
+  const roundTo = (val, step) => Math.round(val / step) * step;
+  const formatNumber = (val, decimals = 2) => Number(val).toFixed(decimals).replace(TRAILING_ZERO_RE, '');
+  const stopEvent = (e) => e.stopPropagation();
 
-  function roundTo(val, step) {
-    return Math.round(val / step) * step;
-  }
-
-  function formatNumber(val, decimals = 2) {
-    return Number(val).toFixed(decimals).replace(/\.?0+$/, '');
+  function isolateEvents(el, events = ISOLATE_CLICK_EVENTS) {
+    for (let i = 0; i < events.length; i++) {
+      el.addEventListener(events[i], stopEvent);
+    }
   }
 
   function loadPrefs() {
@@ -141,26 +169,18 @@
   function isReadingUI(node) {
     if (!node) return false;
     const el = node.nodeType === 1 ? node : node.parentElement;
-    if (!el || !el.closest) return false;
-    return Boolean(el.closest(`#${IDS.hudGroup}, #${IDS.fontPanel}, #${IDS.searchBar}`));
+    return Boolean(el?.closest && el.closest(READING_UI_SELECTOR));
   }
 
   function isExtensionElement(el) {
     if (!el || el.nodeType !== 1) return false;
     if (SKIP_TAGS.has(el.tagName)) return true;
     if (el.id && (EXTENSION_ROOT_IDS.has(el.id) || el.id.startsWith('md-rc-'))) return true;
-    return Boolean(
-      el.closest?.(
-        `#${IDS.hud}, #${IDS.fontMenu}, #${IDS.themeMenu}, #${IDS.tocDrawer}, #${IDS.tocOverlay}, #${IDS.lightbox}, #${IDS.toast}, #${IDS.progressTrack}, #${IDS.searchBar}, #md-st-palette, #md-st-popover, #md-st-selbar, #md-st-tooltip, #md-hh-tombstones`
-      )
-    );
+    return Boolean(el.closest?.(EXTENSION_SELECTOR));
   }
 
   function isEditable(target) {
-    if (!target || !target.closest) return false;
-    return Boolean(
-      target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]')
-    );
+    return Boolean(target?.closest && target.closest(EDITABLE_SELECTOR));
   }
 
   function getContentRoot() {
@@ -169,17 +189,18 @@
 
   function showToast(message) {
     let toast = document.getElementById(IDS.toast);
-    if (!toast) {
+    if (!toast && document.body) {
       toast = document.createElement('div');
       toast.id = IDS.toast;
       toast.setAttribute('role', 'status');
       toast.setAttribute('aria-live', 'polite');
       document.body.appendChild(toast);
     }
+    if (!toast) return;
     toast.textContent = message;
     toast.classList.add('is-visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 1700);
+    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), TOAST_MS);
   }
 
   function getDefaultFontMetrics() {
@@ -202,37 +223,26 @@
     };
   }
 
-  /* ==========================================================
-     1. Typography Controls (Font Size, Line Height, Max Width)
-     ========================================================== */
+  /* ==========================================================================
+     4. Typography Controls (Font Size, Line Height, Max Width)
+     ========================================================================== */
   function applyTypography({ notify = false, label = '' } = {}) {
     const root = document.documentElement;
     if (!root) return;
 
-    if (prefs.fontSize !== null) {
-      root.style.setProperty('--md-doc-font-size', `${prefs.fontSize}px`);
-    } else {
-      root.style.removeProperty('--md-doc-font-size');
-    }
+    if (prefs.fontSize !== null) root.style.setProperty('--md-doc-font-size', `${prefs.fontSize}px`);
+    else root.style.removeProperty('--md-doc-font-size');
 
-    if (prefs.lineHeight !== null) {
-      root.style.setProperty('--md-doc-line-height', String(prefs.lineHeight));
-    } else {
-      root.style.removeProperty('--md-doc-line-height');
-    }
+    if (prefs.lineHeight !== null) root.style.setProperty('--md-doc-line-height', String(prefs.lineHeight));
+    else root.style.removeProperty('--md-doc-line-height');
 
-    if (prefs.width === '680' || prefs.width === '820') {
-      root.setAttribute('data-md-width', prefs.width);
-    } else {
-      root.removeAttribute('data-md-width');
-    }
+    if (prefs.width === '680' || prefs.width === '820') root.setAttribute('data-md-width', prefs.width);
+    else root.removeAttribute('data-md-width');
 
     syncFontPanelUI();
     window.dispatchEvent(new Event('resize'));
 
-    if (notify && label) {
-      showToast(label);
-    }
+    if (notify && label) showToast(label);
   }
 
   function resetTypography() {
@@ -261,8 +271,10 @@
     if (!SUPPORTED_WIDTHS.includes(width)) return;
     prefs.width = width;
     savePrefs();
-    const label = width === 'full' ? 'Reading width: Full' : `Reading width: ${width}px`;
-    applyTypography({ notify: true, label });
+    applyTypography({
+      notify: true,
+      label: width === 'full' ? 'Reading width: Full' : `Reading width: ${width}px`,
+    });
   }
 
   function syncFontPanelUI() {
@@ -303,18 +315,17 @@
     if (lhDec) lhDec.disabled = effectiveLh <= LH_MIN;
     if (lhInc) lhInc.disabled = effectiveLh >= LH_MAX;
 
-    panel.querySelectorAll('[data-rc-width]').forEach((btn) => {
+    const widthBtns = panel.querySelectorAll('[data-rc-width]');
+    for (let i = 0; i < widthBtns.length; i++) {
+      const btn = widthBtns[i];
       const active = btn.dataset.rcWidth === prefs.width;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
-    });
-
-    const isDefault =
-      prefs.fontSize === null && prefs.lineHeight === null && prefs.width === 'full';
-    const resetBtn = panel.querySelector('[data-rc-act="reset"]');
-    if (resetBtn) {
-      resetBtn.disabled = isDefault;
     }
+
+    const isDefault = prefs.fontSize === null && prefs.lineHeight === null && prefs.width === 'full';
+    const resetBtn = panel.querySelector('[data-rc-act="reset"]');
+    if (resetBtn) resetBtn.disabled = isDefault;
   }
 
   function ensureFontPanel() {
@@ -378,9 +389,7 @@
     `;
 
     // Prevent clicks/drags from bubbling into preview.js auto-highlight / list stepper
-    ['mousedown', 'mouseup', 'click'].forEach((evt) => {
-      panel.addEventListener(evt, (e) => e.stopPropagation());
-    });
+    isolateEvents(panel, ISOLATE_CLICK_EVENTS);
 
     panel.addEventListener('click', (e) => {
       const actBtn = e.target.closest('[data-rc-act]');
@@ -395,33 +404,25 @@
       }
 
       const widthBtn = e.target.closest('[data-rc-width]');
-      if (widthBtn) {
-        setReadingWidth(widthBtn.dataset.rcWidth);
-      }
+      if (widthBtn) setReadingWidth(widthBtn.dataset.rcWidth);
     });
 
     panel.addEventListener('input', (e) => {
-      const target = e.target;
-      if (target.dataset?.rcInput === 'font-size') {
-        const v = parseFloat(target.value);
-        if (Number.isFinite(v)) {
-          prefs.fontSize = clamp(roundTo(v, FONT_STEP), FONT_MIN, FONT_MAX);
-          applyTypography();
-        }
-      } else if (target.dataset?.rcInput === 'line-height') {
-        const v = parseFloat(target.value);
-        if (Number.isFinite(v)) {
-          prefs.lineHeight = clamp(roundTo(v, LH_STEP), LH_MIN, LH_MAX);
-          applyTypography();
-        }
+      const inputType = e.target.dataset?.rcInput;
+      if (inputType !== 'font-size' && inputType !== 'line-height') return;
+      const v = parseFloat(e.target.value);
+      if (!Number.isFinite(v)) return;
+      if (inputType === 'font-size') {
+        prefs.fontSize = clamp(roundTo(v, FONT_STEP), FONT_MIN, FONT_MAX);
+      } else {
+        prefs.lineHeight = clamp(roundTo(v, LH_STEP), LH_MIN, LH_MAX);
       }
+      applyTypography();
     });
 
     panel.addEventListener('change', (e) => {
       const type = e.target.dataset?.rcInput;
-      if (type === 'font-size' || type === 'line-height') {
-        savePrefs();
-      }
+      if (type === 'font-size' || type === 'line-height') savePrefs();
     });
 
     header.insertAdjacentElement('afterend', panel);
@@ -429,33 +430,31 @@
     return true;
   }
 
-  /* ==========================================================
-     2. Focus / Dim Reading Mode
-     ========================================================== */
+  /* ==========================================================================
+     5. Focus / Dim Reading Mode
+     ========================================================================== */
   function tagFocusBlocks() {
     const root = getContentRoot();
     if (!root) return [];
 
     const blocks = [];
-    Array.from(root.children).forEach((el) => {
-      if (isExtensionElement(el)) return;
+    const children = root.children;
+    for (let i = 0; i < children.length; i++) {
+      const el = children[i];
+      if (isExtensionElement(el)) continue;
       if (!el.classList.contains('md-rc-focus-block')) {
         el.classList.add('md-rc-focus-block');
       }
       blocks.push(el);
-    });
+    }
     return blocks;
   }
 
   function setActiveFocusBlock(el) {
     if (el === activeFocusEl) return;
-    if (activeFocusEl) {
-      activeFocusEl.classList.remove('md-rc-focus-active');
-    }
+    if (activeFocusEl) activeFocusEl.classList.remove('md-rc-focus-active');
     activeFocusEl = el || null;
-    if (activeFocusEl) {
-      activeFocusEl.classList.add('md-rc-focus-active');
-    }
+    if (activeFocusEl) activeFocusEl.classList.add('md-rc-focus-active');
   }
 
   function findFocusBlockFromTarget(target) {
@@ -483,14 +482,12 @@
     let best = null;
     let bestDist = Infinity;
 
-    for (const b of blocks) {
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
       const r = b.getBoundingClientRect();
       if (r.height === 0) continue;
-      if (r.top <= targetY && r.bottom >= targetY) {
-        return b;
-      }
-      const center = (r.top + r.bottom) / 2;
-      const dist = Math.abs(center - targetY);
+      if (r.top <= targetY && r.bottom >= targetY) return b;
+      const dist = Math.abs((r.top + r.bottom) / 2 - targetY);
       if (dist < bestDist) {
         bestDist = dist;
         best = b;
@@ -525,9 +522,9 @@
     applyFocusMode(!prefs.focusMode, { persist: true, notify: true });
   }
 
-  /* ==========================================================
-     3. In-Preview Search / Highlight Matches
-     ========================================================== */
+  /* ==========================================================================
+     6. In-Preview Search / Highlight Matches
+     ========================================================================== */
   function clearSearchHighlights() {
     if (supportsCustomHighlight) {
       try {
@@ -541,15 +538,14 @@
     const marks = document.querySelectorAll('mark.md-rc-search-hit');
     if (marks.length) {
       isFallbackMutating = true;
-      marks.forEach((mark) => {
+      for (let i = 0; i < marks.length; i++) {
+        const mark = marks[i];
         const parent = mark.parentNode;
-        if (!parent) return;
-        while (mark.firstChild) {
-          parent.insertBefore(mark.firstChild, mark);
-        }
+        if (!parent) continue;
+        while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
         parent.removeChild(mark);
         parent.normalize();
-      });
+      }
       setTimeout(() => {
         isFallbackMutating = false;
       }, 20);
@@ -563,48 +559,49 @@
 
   function isSearchSkipNode(node) {
     const el = node.nodeType === 1 ? node : node.parentElement;
-    if (!el) return true;
-    if (isExtensionElement(el)) return true;
-    return Boolean(
-      el.closest(
-        'script, style, noscript, template, input, textarea, select, .md-code-header, .md-code-actions, .md-anchor-link'
-      )
-    );
+    if (!el || isExtensionElement(el)) return true;
+    return Boolean(el.closest(SEARCH_SKIP_SELECTOR));
   }
 
   function getSearchableBlocks() {
     const root = getContentRoot();
     if (!root) return [];
-    const candidates = root.querySelectorAll(
-      'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, td, th, summary, figcaption'
-    );
+    const candidates = root.querySelectorAll(SEARCH_BLOCK_SELECTOR);
     const blocks = [];
-    candidates.forEach((el) => {
-      if (isExtensionElement(el)) return;
+
+    for (let i = 0; i < candidates.length; i++) {
+      const el = candidates[i];
+      if (isExtensionElement(el)) continue;
       // Avoid duplicate parent/child scanning when a block contains another searchable block
       if (
         el.tagName === 'LI' &&
         el.querySelector(':scope > p, :scope > ul, :scope > ol, :scope > pre, :scope > blockquote')
       ) {
-        // Scan direct text/inline descendants separately via fallback below
-        const hasDirectText = Array.from(el.childNodes).some(
-          (n) =>
+        let hasDirectText = false;
+        const nodes = el.childNodes;
+        for (let j = 0; j < nodes.length; j++) {
+          const n = nodes[j];
+          if (
             (n.nodeType === 3 && n.nodeValue.trim()) ||
-            (n.nodeType === 1 && !['P', 'UL', 'OL', 'PRE', 'BLOCKQUOTE', 'TABLE', 'DIV'].includes(n.tagName))
-        );
-        if (!hasDirectText) return;
+            (n.nodeType === 1 && !LI_DIRECT_SKIP_TAGS.has(n.tagName))
+          ) {
+            hasDirectText = true;
+            break;
+          }
+        }
+        if (!hasDirectText) continue;
       }
       if (el.tagName === 'BLOCKQUOTE' && el.querySelector('p, pre, ul, ol')) {
-        return;
+        continue;
       }
       blocks.push(el);
-    });
+    }
     return blocks;
   }
 
   function collectDirectTextSegments(block) {
     const segments = [];
-    const blockChildrenTags = new Set(['P', 'UL', 'OL', 'PRE', 'BLOCKQUOTE', 'TABLE', 'LI']);
+    const parts = [];
     let cursor = 0;
 
     function walk(node) {
@@ -613,22 +610,24 @@
         const start = cursor;
         cursor += node.nodeValue.length;
         segments.push({ node, start, end: cursor });
+        parts.push(node.nodeValue);
         return;
       }
       if (node.nodeType !== 1) return;
       if (isExtensionElement(node) || SKIP_TAGS.has(node.tagName)) return;
-      if (node.matches?.('.md-code-header, .md-code-actions, .md-anchor-link')) return;
-      if (node !== block && block.tagName === 'LI' && blockChildrenTags.has(node.tagName)) return;
+      if (node.matches?.(SEARCH_EXCLUDE_MATCH_SELECTOR)) return;
+      if (node !== block && block.tagName === 'LI' && BLOCK_CHILD_TAGS.has(node.tagName)) return;
 
-      for (let i = 0; i < node.childNodes.length; i++) {
-        walk(node.childNodes[i]);
+      const children = node.childNodes;
+      for (let i = 0; i < children.length; i++) {
+        walk(children[i]);
       }
     }
 
     walk(block);
     return {
       segments,
-      text: segments.map((s) => s.node.nodeValue).join(''),
+      text: parts.join(''),
     };
   }
 
@@ -652,17 +651,15 @@
   function runSearch(rawQuery, { jumpToFirst = true } = {}) {
     clearSearchHighlights();
     const query = rawQuery;
-    if (!query || !query.trim()) {
-      return;
-    }
+    if (!query || !query.trim()) return;
 
     const needle = searchCaseSensitive ? query : query.toLowerCase();
     const blocks = getSearchableBlocks();
 
     if (supportsCustomHighlight) {
       const ranges = [];
-      for (const block of blocks) {
-        const { segments, text } = collectDirectTextSegments(block);
+      for (let b = 0; b < blocks.length; b++) {
+        const { segments, text } = collectDirectTextSegments(blocks[b]);
         if (!text || !segments.length) continue;
 
         const haystack = searchCaseSensitive ? text : text.toLowerCase();
@@ -702,9 +699,10 @@
       // Safe DOM <mark> fallback (only used if browser lacks CSS Custom Highlight API)
       isFallbackMutating = true;
       const createdMarks = [];
-      for (const block of blocks) {
-        const { segments } = collectDirectTextSegments(block);
-        for (const seg of segments) {
+      for (let b = 0; b < blocks.length; b++) {
+        const { segments } = collectDirectTextSegments(blocks[b]);
+        for (let s = 0; s < segments.length; s++) {
+          const seg = segments[s];
           const val = seg.node.nodeValue;
           const hay = searchCaseSensitive ? val : val.toLowerCase();
           const indices = [];
@@ -723,7 +721,8 @@
 
           const frag = document.createDocumentFragment();
           let cursor = 0;
-          indices.forEach((idx) => {
+          for (let k = 0; k < indices.length; k++) {
+            const idx = indices[k];
             if (idx > cursor) {
               frag.appendChild(document.createTextNode(val.slice(cursor, idx)));
             }
@@ -733,7 +732,7 @@
             frag.appendChild(mark);
             createdMarks.push(mark);
             cursor = idx + needle.length;
-          });
+          }
           if (cursor < val.length) {
             frag.appendChild(document.createTextNode(val.slice(cursor)));
           }
@@ -766,32 +765,28 @@
       window.CSS.highlights.set('md-rc-current', new window.Highlight(current));
       if (shouldScroll) {
         const rect = current.getBoundingClientRect();
+        const containerEl =
+          current.startContainer.nodeType === 1
+            ? current.startContainer
+            : current.startContainer.parentElement;
+
         if (rect && (rect.width > 0 || rect.height > 0)) {
           const idealTop = Math.round(window.innerHeight * 0.36);
           if (rect.top < 74 || rect.bottom > window.innerHeight - 40) {
             window.scrollBy({ top: rect.top - idealTop, behavior: 'smooth' });
           }
         } else {
-          const el =
-            current.startContainer.nodeType === 1
-              ? current.startContainer
-              : current.startContainer.parentElement;
-          el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          containerEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
         if (prefs.focusMode) {
-          const el =
-            current.startContainer.nodeType === 1
-              ? current.startContainer
-              : current.startContainer.parentElement;
-          const block = findFocusBlockFromTarget(el);
+          const block = findFocusBlockFromTarget(containerEl);
           if (block) setActiveFocusBlock(block);
         }
       }
     } else {
-      document
-        .querySelectorAll('mark.md-rc-search-hit.is-current')
-        .forEach((m) => m.classList.remove('is-current'));
+      const prev = document.querySelectorAll('mark.md-rc-search-hit.is-current');
+      for (let i = 0; i < prev.length; i++) prev[i].classList.remove('is-current');
       current.classList.add('is-current');
       if (shouldScroll) {
         current.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -808,9 +803,7 @@
   function stepSearch(delta) {
     if (!searchMatches.length) {
       const input = document.getElementById(IDS.searchInput);
-      if (input && input.value.trim()) {
-        runSearch(input.value, { jumpToFirst: true });
-      }
+      if (input && input.value.trim()) runSearch(input.value, { jumpToFirst: true });
       return;
     }
     searchCurrentIdx = (searchCurrentIdx + delta + searchMatches.length) % searchMatches.length;
@@ -836,8 +829,7 @@
         countEl.textContent = '0/0';
         countEl.classList.add('is-empty');
       } else {
-        const suffix = searchCapped ? '+' : '';
-        countEl.textContent = `${searchCurrentIdx + 1}/${total}${suffix}`;
+        countEl.textContent = `${searchCurrentIdx + 1}/${total}${searchCapped ? '+' : ''}`;
         countEl.classList.remove('is-empty');
       }
     }
@@ -873,16 +865,14 @@
       <button type="button" class="md-rc-sbtn md-rc-sbtn-close" data-rc-search="close" title="Close Search (Esc)" aria-label="Close search">×</button>
     `;
 
-    ['mousedown', 'mouseup', 'click'].forEach((evt) => {
-      bar.addEventListener(evt, (e) => e.stopPropagation());
-    });
+    isolateEvents(bar, ISOLATE_CLICK_EVENTS);
 
     const input = bar.querySelector(`#${IDS.searchInput}`);
     input.addEventListener('input', () => {
       clearTimeout(searchDebounce);
       searchDebounce = setTimeout(() => {
         runSearch(input.value, { jumpToFirst: true });
-      }, 90);
+      }, SEARCH_DEBOUNCE_MS);
     });
 
     input.addEventListener('keydown', (e) => {
@@ -939,9 +929,7 @@
         input?.focus();
         input?.select();
       }, 20);
-      if (input?.value.trim()) {
-        runSearch(input.value, { jumpToFirst: true });
-      }
+      if (input?.value.trim()) runSearch(input.value, { jumpToFirst: true });
     } else {
       clearTimeout(searchDebounce);
       clearSearchHighlights();
@@ -950,9 +938,9 @@
     syncHudButtons();
   }
 
-  /* ==========================================================
-     HUD Button Injection
-     ========================================================== */
+  /* ==========================================================================
+     7. HUD Button Injection, Events & Lifecycle
+     ========================================================================== */
   function syncHudButtons() {
     const group = document.getElementById(IDS.hudGroup);
     if (!group) return;
@@ -976,9 +964,8 @@
 
   function ensureHudControls() {
     const hud = document.getElementById(IDS.hud);
-    if (!hud) return false;
-    const body = hud.querySelector('.md-hud-body');
-    if (!body) return false;
+    const body = hud?.querySelector('.md-hud-body');
+    if (!hud || !body) return false;
 
     if (document.getElementById(IDS.hudGroup)) {
       syncHudButtons();
@@ -993,9 +980,7 @@
       <button type="button" class="md-hud-btn md-rc-hud-btn" data-action="rc-search" title="Find in Note (Alt+S)" aria-label="Find in Note" aria-pressed="false">${ICONS.search}</button>
     `;
 
-    ['mousedown', 'mouseup'].forEach((evt) => {
-      group.addEventListener(evt, (e) => e.stopPropagation());
-    });
+    isolateEvents(group, ISOLATE_PRESS_EVENTS);
 
     group.addEventListener('click', (e) => {
       const btn = e.target.closest('.md-hud-btn');
@@ -1008,21 +993,14 @@
 
     const fontBtn = body.querySelector('[data-action="font-toggle"]');
     const tocBtn = body.querySelector('[data-action="toc"]');
-    if (tocBtn) {
-      body.insertBefore(group, tocBtn);
-    } else if (fontBtn) {
-      fontBtn.insertAdjacentElement('afterend', group);
-    } else {
-      body.appendChild(group);
-    }
+    if (tocBtn) body.insertBefore(group, tocBtn);
+    else if (fontBtn) fontBtn.insertAdjacentElement('afterend', group);
+    else body.appendChild(group);
 
     syncHudButtons();
     return true;
   }
 
-  /* ==========================================================
-     Global Events & Observers
-     ========================================================== */
   function bindEvents() {
     // Track hovered block smoothly for Focus Mode
     document.addEventListener(
@@ -1046,9 +1024,7 @@
     window.addEventListener(
       'scroll',
       () => {
-        if (!prefs.focusMode) return;
-        if (Date.now() - lastPointerMoveAt < 250) return;
-        if (focusRaf) return;
+        if (!prefs.focusMode || Date.now() - lastPointerMoveAt < 250 || focusRaf) return;
         focusRaf = requestAnimationFrame(() => {
           focusRaf = null;
           const block = pickViewportFocusBlock();
@@ -1062,10 +1038,7 @@
     document.addEventListener(
       'keydown',
       (e) => {
-        const lbOpen = Boolean(document.getElementById(IDS.lightbox)?.classList.contains('is-open'));
-        if (lbOpen) return;
-
-        const key = (e.key || '').toLowerCase();
+        if (document.getElementById(IDS.lightbox)?.classList.contains('is-open')) return;
 
         if (e.key === 'Escape' && searchOpen) {
           e.preventDefault();
@@ -1074,29 +1047,25 @@
           return;
         }
 
+        if (!e.altKey || e.ctrlKey || e.metaKey) return;
+        const key = (e.key || '').toLowerCase();
+
         // Alt+S -> In-Preview Search
-        if (e.altKey && !e.shiftKey && !(e.ctrlKey || e.metaKey) && key === 's') {
+        if (!e.shiftKey && key === 's') {
           e.preventDefault();
           e.stopPropagation();
           toggleSearchBar();
-          return;
-        }
-
-        // Alt+R -> Focus / Dim Reading Mode
-        if (e.altKey && !e.shiftKey && !(e.ctrlKey || e.metaKey) && key === 'r') {
+        } else if (!e.shiftKey && key === 'r') {
+          // Alt+R -> Focus / Dim Reading Mode
           if (isEditable(e.target)) return;
           e.preventDefault();
           e.stopPropagation();
           toggleFocusMode();
-          return;
-        }
-
-        // Alt+Shift+R -> Reset font size, line height & width
-        if (e.altKey && e.shiftKey && !(e.ctrlKey || e.metaKey) && key === 'r') {
+        } else if (e.shiftKey && key === 'r') {
+          // Alt+Shift+R -> Reset font size, line height & width
           e.preventDefault();
           e.stopPropagation();
           resetTypography();
-          return;
         }
       },
       true
@@ -1114,28 +1083,34 @@
     }
     if (searchOpen) {
       const input = document.getElementById(IDS.searchInput);
-      if (input?.value.trim()) {
-        runSearch(input.value, { jumpToFirst: false });
-      }
+      if (input?.value.trim()) runSearch(input.value, { jumpToFirst: false });
     }
+  }
+
+  function scheduleHydrate(delay = HYDRATE_DELAY_MS) {
+    clearTimeout(rehydrateTimer);
+    rehydrateTimer = setTimeout(hydrate, delay);
   }
 
   function startObservers() {
     if (!bodyObserver && document.body) {
       bodyObserver = new MutationObserver((mutations) => {
         if (isFallbackMutating) return;
-        const needHydrate = mutations.some((m) => {
-          if (isReadingUI(m.target)) return false;
-          return Array.from(m.addedNodes).some((n) => {
-            if (n.nodeType !== 1) return false;
-            if (isReadingUI(n)) return false;
-            if (n.classList?.contains('md-rc-search-hit')) return false;
-            return true;
-          });
-        });
-        if (!needHydrate) return;
-        clearTimeout(rehydrateTimer);
-        rehydrateTimer = setTimeout(hydrate, 100);
+        let needHydrate = false;
+        for (let i = 0; i < mutations.length && !needHydrate; i++) {
+          const m = mutations[i];
+          if (isReadingUI(m.target)) continue;
+          const added = m.addedNodes;
+          for (let j = 0; j < added.length; j++) {
+            const n = added[j];
+            if (n.nodeType !== 1 || isReadingUI(n) || n.classList?.contains('md-rc-search-hit')) {
+              continue;
+            }
+            needHydrate = true;
+            break;
+          }
+        }
+        if (needHydrate) scheduleHydrate(HYDRATE_DELAY_MS);
       });
       bodyObserver.observe(document.body, { childList: true, subtree: true });
     }
@@ -1171,10 +1146,7 @@
       if ((okHud && okFont) || tries >= 15) clearInterval(retry);
     }, 150);
 
-    window.addEventListener('vscode.markdown.updateContent', () => {
-      clearTimeout(rehydrateTimer);
-      rehydrateTimer = setTimeout(hydrate, 80);
-    });
+    window.addEventListener('vscode.markdown.updateContent', () => scheduleHydrate(80));
   }
 
   if (document.readyState === 'loading') {

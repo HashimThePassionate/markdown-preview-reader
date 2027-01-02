@@ -1,8 +1,13 @@
 (() => {
+  'use strict';
+
   if (window.__mdPreviewPlusBridgeInitialized) return;
   window.__mdPreviewPlusBridgeInitialized = true;
 
-  const IDS = {
+  /* ==========================================================================
+     1. Constants, Frozen Config & Precompiled Regexes
+     ========================================================================== */
+  const IDS = Object.freeze({
     config: 'md-preview-plus-config',
     hud: 'md-floating-hud',
     tocDrawer: 'md-toc-drawer',
@@ -15,7 +20,7 @@
     popover: 'md-st-popover',
     selBar: 'md-st-selbar',
     tooltip: 'md-st-tooltip',
-  };
+  });
 
   const HIGHLIGHT_MODE_KEY = 'md-highlight-mode-v1';
   const FONT_FAMILY_KEY = 'md-font-family-v1';
@@ -24,6 +29,8 @@
   const LAST_CMD_KEY = 'md-pp-last-cmd-id-v1';
 
   const CMD_MAX_AGE_MS = 15000;
+  const TOAST_MS = 2400;
+  const PRINT_CLEANUP_MS = 1500;
 
   const VALID_FONTS = new Set([
     'system',
@@ -38,27 +45,74 @@
     'poppins',
   ]);
 
-  const COLOR_INFO = {
-    yellow: { label: 'Important', emoji: '🟡' },
-    green: { label: 'Definition', emoji: '🟢' },
-    pink: { label: 'Warning', emoji: '🩷' },
-    blue: { label: 'Review', emoji: '🔵' },
-  };
+  const COLOR_INFO = Object.freeze({
+    yellow: Object.freeze({ label: 'Important', emoji: '🟡' }),
+    green: Object.freeze({ label: 'Definition', emoji: '🟢' }),
+    pink: Object.freeze({ label: 'Warning', emoji: '🩷' }),
+    blue: Object.freeze({ label: 'Review', emoji: '🔵' }),
+  });
 
-  const PRINT_ICON_SVG = `
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <polyline points="6 9 6 2 18 2 18 9"/>
-      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-      <rect x="6" y="14" width="12" height="8"/>
-    </svg>
-  `;
+  const HTML_ESCAPE_MAP = Object.freeze({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  });
+  const HTML_ESCAPE_RE = /[&<>"']/g;
+  const WHITESPACE_RE = /\s+/g;
+  const SAFE_FILENAME_RE = /[^a-z0-9]+/g;
+  const TRIM_DASH_RE = /^-+|-+$/g;
+  const RGB_RE = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i;
+  const NEWLINE_RE = /\r?\n/;
 
+  const OVERLAY_CLOSE_IDS = [
+    IDS.fontMenu,
+    IDS.themeMenu,
+    IDS.tocDrawer,
+    IDS.tocOverlay,
+    IDS.lightbox,
+  ];
+  const OVERLAY_REMOVE_IDS = [IDS.palette, IDS.popover, IDS.selBar, IDS.tooltip];
+  const PRINT_REMOVE_SELECTORS = [
+    '#md-reading-progress-track',
+    '#md-floating-hud',
+    '#md-toc-drawer',
+    '#md-toc-overlay',
+    '#md-font-menu',
+    '#md-theme-menu',
+    '#md-lightbox',
+    '#md-toast',
+    '#md-hh-tombstones',
+    '#md-preview-plus-config',
+    '#md-st-palette',
+    '#md-st-popover',
+    '#md-st-selbar',
+    '#md-st-tooltip',
+    '.md-code-actions',
+    '.md-anchor-link',
+    'script',
+  ].join(',');
+
+  const PRINT_ICON_SVG =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<polyline points="6 9 6 2 18 2 18 9"/>' +
+      '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>' +
+      '<rect x="6" y="14" width="12" height="8"/>' +
+    '</svg>';
+
+  /* ==========================================================================
+     2. Runtime State
+     ========================================================================== */
   let toastTimer = null;
   let syncTimer = null;
   let observer = null;
   let lastHandledCmdId = '';
   let cleanupPrintTimer = null;
 
+  /* ==========================================================================
+     3. Utility Helpers
+     ========================================================================== */
   function showToast(message) {
     let toast = document.getElementById(IDS.toast);
     if (!toast && document.body) {
@@ -74,54 +128,52 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toast.classList.remove('is-visible');
-    }, 2400);
+    }, TOAST_MS);
   }
 
   function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+    return String(str ?? '').replace(HTML_ESCAPE_RE, (ch) => HTML_ESCAPE_MAP[ch]);
+  }
+
+  function getHeadingText(el) {
+    if (!el) return '';
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll('.md-anchor-link').forEach((n) => n.remove());
+    return (clone.textContent || '').replace(WHITESPACE_RE, ' ').trim();
   }
 
   function getDocTitle() {
-    const h1 = document.querySelector('h1');
-    if (h1) {
-      const clone = h1.cloneNode(true);
-      clone.querySelectorAll('.md-anchor-link').forEach((el) => el.remove());
-      const txt = clone.textContent.replace(/\s+/g, ' ').trim();
-      if (txt) return txt;
-    }
-    return (document.title || 'Markdown Document').trim();
+    const h1Text = getHeadingText(document.querySelector('h1'));
+    return h1Text || (document.title || 'Markdown Document').trim();
   }
 
   function getSafeFilenameBase() {
     return (
       getDocTitle()
         .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
+        .replace(SAFE_FILENAME_RE, '-')
+        .replace(TRIM_DASH_RE, '')
         .slice(0, 50) || 'markdown-notes'
     );
   }
 
   function dispatchAltShortcut(key, { shiftKey = false, ctrlKey = false } = {}) {
-    const ev = new KeyboardEvent('keydown', {
-      key,
-      code: key.length === 1 ? `Key${key.toUpperCase()}` : key,
-      altKey: true,
-      shiftKey,
-      ctrlKey,
-      bubbles: true,
-      cancelable: true,
-    });
-    document.dispatchEvent(ev);
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key,
+        code: key.length === 1 ? `Key${key.toUpperCase()}` : key,
+        altKey: true,
+        shiftKey,
+        ctrlKey,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
   }
 
-  /* ==========================================================
-     1. VS Code Settings Sync (Diff-Aware)
-     ========================================================== */
+  /* ==========================================================================
+     4. VS Code Settings Sync (Diff-Aware)
+     ========================================================================== */
   function readConfigFromDom() {
     const el = document.getElementById(IDS.config);
     if (!el) return null;
@@ -198,9 +250,7 @@
     const opt = fontMenu?.querySelector(`.md-font-option[data-font-id="${fontId}"]`);
     if (opt) {
       opt.click();
-      if (!wasOpen) {
-        fontMenu.classList.remove('is-open');
-      }
+      if (!wasOpen) fontMenu.classList.remove('is-open');
     }
   }
 
@@ -229,24 +279,20 @@
       changed = true;
     }
 
-    if (changed) {
-      saveLastSyncedSettings(last);
-    }
+    if (changed) saveLastSyncedSettings(last);
   }
 
-  /* ==========================================================
-     2. Export Highlights to Markdown (Clipboard + Download)
-     ========================================================== */
+  /* ==========================================================================
+     5. Export Highlights to Markdown (Clipboard + Download)
+     ========================================================================== */
   function readMergedHighlightMeta() {
     const merged = {};
     try {
-      for (let i = 0; i < localStorage.length; i += 1) {
+      for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
         if (!key || !key.startsWith(META_STORAGE_PREFIX)) continue;
         const parsed = JSON.parse(localStorage.getItem(key) || '{}');
-        if (parsed && typeof parsed === 'object') {
-          Object.assign(merged, parsed);
-        }
+        if (parsed && typeof parsed === 'object') Object.assign(merged, parsed);
       }
     } catch {
       // Ignore storage errors
@@ -254,17 +300,13 @@
     return merged;
   }
 
-  function findSectionLabel(el) {
-    const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6')).filter(
-      (h) => !h.closest(`#${IDS.tocDrawer}, #${IDS.hud}`)
-    );
+  function findSectionLabel(el, headings) {
     let current = 'General';
-    for (const h of headings) {
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i];
       const pos = h.compareDocumentPosition(el);
       if (pos & Node.DOCUMENT_POSITION_FOLLOWING || h === el) {
-        const clone = h.cloneNode(true);
-        clone.querySelectorAll('.md-anchor-link').forEach((n) => n.remove());
-        const txt = clone.textContent.replace(/\s+/g, ' ').trim();
+        const txt = getHeadingText(h);
         if (txt) current = txt;
       } else {
         break;
@@ -274,42 +316,57 @@
   }
 
   function collectActiveHighlightsFromDom() {
-    const marks = Array.from(
-      document.querySelectorAll('mark.md-perm-highlight[data-hl-id]:not([data-hh-tombstone])')
+    const marks = document.querySelectorAll('mark.md-perm-highlight[data-hl-id]:not([data-hh-tombstone])');
+    if (!marks.length) return [];
+
+    const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6')).filter(
+      (h) => !h.closest(`#${IDS.tocDrawer}, #${IDS.hud}`)
     );
     const metaMap = readMergedHighlightMeta();
     const byId = new Map();
 
-    for (const mark of marks) {
+    for (let i = 0; i < marks.length; i++) {
+      const mark = marks[i];
       const id = mark.dataset.hlId;
       if (!id) continue;
       const chunk = mark.textContent || '';
-      if (!byId.has(id)) {
-        const rawMeta = metaMap[id] || {};
-        const color = COLOR_INFO[rawMeta.color || mark.dataset.hlColor]
-          ? rawMeta.color || mark.dataset.hlColor
-          : 'yellow';
-        const note = typeof rawMeta.note === 'string' ? rawMeta.note.trim() : '';
-        byId.set(id, {
-          id,
-          color,
-          label: COLOR_INFO[color].label,
-          emoji: COLOR_INFO[color].emoji,
-          section: findSectionLabel(mark),
-          parts: [chunk],
-          note,
-        });
-      } else {
-        byId.get(id).parts.push(chunk);
+      const existing = byId.get(id);
+      if (existing) {
+        existing.parts.push(chunk);
+        continue;
       }
+      const rawMeta = metaMap[id] || {};
+      const candidateColor = rawMeta.color || mark.dataset.hlColor;
+      const color = COLOR_INFO[candidateColor] ? candidateColor : 'yellow';
+      const info = COLOR_INFO[color];
+      const note = typeof rawMeta.note === 'string' ? rawMeta.note.trim() : '';
+      byId.set(id, {
+        id,
+        color,
+        label: info.label,
+        emoji: info.emoji,
+        section: findSectionLabel(mark, headings),
+        parts: [chunk],
+        note,
+      });
     }
 
-    return Array.from(byId.values())
-      .map((item) => ({
-        ...item,
-        text: item.parts.join('').replace(/\s+/g, ' ').trim(),
-      }))
-      .filter((item) => item.text.length > 0);
+    const result = [];
+    byId.forEach((item) => {
+      const text = item.parts.join('').replace(WHITESPACE_RE, ' ').trim();
+      if (text.length > 0) {
+        result.push({
+          id: item.id,
+          color: item.color,
+          label: item.label,
+          emoji: item.emoji,
+          section: item.section,
+          note: item.note,
+          text,
+        });
+      }
+    });
+    return result;
   }
 
   function buildMarkdownHighlights(items) {
@@ -323,7 +380,8 @@
     ];
 
     let lastSection = null;
-    for (const item of items) {
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
       if (item.section !== lastSection) {
         lines.push(`## ${item.section}`, '');
         lastSection = item.section;
@@ -331,7 +389,7 @@
       lines.push(`- ${item.emoji} **[${item.label}]** ${item.text}`);
       if (item.note) {
         const quoted = item.note
-          .split(/\r?\n/)
+          .split(NEWLINE_RE)
           .map((l) => `  > ${l}`)
           .join('\n');
         lines.push(`  > **Note:**\n${quoted}`);
@@ -410,11 +468,11 @@
     }
   }
 
-  /* ==========================================================
-     3. Clean Print / PDF Export (+ Standalone Printable HTML)
-     ========================================================== */
+  /* ==========================================================================
+     6. Clean Print / PDF Export (+ Standalone Printable HTML)
+     ========================================================================== */
   function parseRgb(colorStr) {
-    const m = String(colorStr || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i);
+    const m = String(colorStr || '').match(RGB_RE);
     if (!m) return null;
     const alpha = m[4] === undefined ? 1 : Number(m[4]);
     if (alpha === 0) return null;
@@ -422,24 +480,23 @@
   }
 
   function detectPrintTone() {
-    const bodyBg = parseRgb(window.getComputedStyle(document.body).backgroundColor);
-    const htmlBg = parseRgb(window.getComputedStyle(document.documentElement).backgroundColor);
-    const rgb = bodyBg || htmlBg;
+    const rgb =
+      parseRgb(window.getComputedStyle(document.body).backgroundColor) ||
+      parseRgb(window.getComputedStyle(document.documentElement).backgroundColor);
     if (rgb) {
-      const [r, g, b] = rgb.map((v) => v / 255);
-      const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
       return luminance < 0.45 ? 'dark' : 'light';
     }
     return document.documentElement.classList.contains('md-theme-dark') ? 'dark' : 'light';
   }
 
   function closeOpenOverlays() {
-    [IDS.fontMenu, IDS.themeMenu, IDS.tocDrawer, IDS.tocOverlay, IDS.lightbox].forEach((id) => {
-      document.getElementById(id)?.classList.remove('is-open');
-    });
-    [IDS.palette, IDS.popover, IDS.selBar, IDS.tooltip].forEach((id) => {
-      document.getElementById(id)?.remove();
-    });
+    for (let i = 0; i < OVERLAY_CLOSE_IDS.length; i++) {
+      document.getElementById(OVERLAY_CLOSE_IDS[i])?.classList.remove('is-open');
+    }
+    for (let i = 0; i < OVERLAY_REMOVE_IDS.length; i++) {
+      document.getElementById(OVERLAY_REMOVE_IDS[i])?.remove();
+    }
   }
 
   function exportStandalonePrintableHtml() {
@@ -450,26 +507,7 @@
     const fontFamily = cs.fontFamily || 'system-ui, sans-serif';
 
     const clone = document.body.cloneNode(true);
-    const removeSelectors = [
-      '#md-reading-progress-track',
-      '#md-floating-hud',
-      '#md-toc-drawer',
-      '#md-toc-overlay',
-      '#md-font-menu',
-      '#md-theme-menu',
-      '#md-lightbox',
-      '#md-toast',
-      '#md-hh-tombstones',
-      '#md-preview-plus-config',
-      '#md-st-palette',
-      '#md-st-popover',
-      '#md-st-selbar',
-      '#md-st-tooltip',
-      '.md-code-actions',
-      '.md-anchor-link',
-      'script',
-    ];
-    clone.querySelectorAll(removeSelectors.join(',')).forEach((el) => el.remove());
+    clone.querySelectorAll(PRINT_REMOVE_SELECTORS).forEach((el) => el.remove());
 
     const title = escapeHtml(getDocTitle());
     const html = `<!DOCTYPE html>
@@ -577,51 +615,53 @@
   }
 
   function runPrintPdf({ forceHtml = false } = {}) {
-  if (forceHtml) {
-    exportStandalonePrintableHtml();
-    return;
-  }
-
-  closeOpenOverlays();
-  const root = document.documentElement;
-  root.dataset.mdPpPrintTone = detectPrintTone();
-
-  let printFired = false;
-  const cleanup = () => {
-    clearTimeout(cleanupPrintTimer);
-    delete root.dataset.mdPpPrintTone;
-  };
-
-  window.addEventListener('afterprint', () => {
-    printFired = true;
-    cleanup();
-  }, { once: true });
-
-  clearTimeout(cleanupPrintTimer);
-  cleanupPrintTimer = setTimeout(() => {
-    cleanup();
-    if (!printFired) {
-      showToast('VS Code blocked print — use Shift+Click for HTML export');
+    if (forceHtml) {
+      exportStandalonePrintableHtml();
+      return;
     }
-  }, 1500);
 
-  requestAnimationFrame(() => {
-    setTimeout(() => {
-      try {
-        if (typeof window.print === 'function') {
-          window.print();
-        } else {
+    closeOpenOverlays();
+    const root = document.documentElement;
+    root.dataset.mdPpPrintTone = detectPrintTone();
+
+    let printFired = false;
+    const cleanup = () => {
+      clearTimeout(cleanupPrintTimer);
+      delete root.dataset.mdPpPrintTone;
+    };
+
+    window.addEventListener(
+      'afterprint',
+      () => {
+        printFired = true;
+        cleanup();
+      },
+      { once: true }
+    );
+
+    clearTimeout(cleanupPrintTimer);
+    cleanupPrintTimer = setTimeout(() => {
+      cleanup();
+      if (!printFired) {
+        showToast('VS Code blocked print — use Shift+Click for HTML export');
+      }
+    }, PRINT_CLEANUP_MS);
+
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        try {
+          if (typeof window.print === 'function') window.print();
+          else exportStandalonePrintableHtml();
+        } catch {
           exportStandalonePrintableHtml();
         }
-      } catch {
-        exportStandalonePrintableHtml();
-      }
-    }, 60);
-  });
-}
-  /* ==========================================================
-     4. Command Palette Queue Runner & HUD Print Button
-     ========================================================== */
+      }, 60);
+    });
+  }
+
+  /* ==========================================================================
+     7. Command Palette Queue Runner, HUD Print Button & Lifecycle
+     ========================================================================== */
   function readLastHandledCmdId() {
     if (lastHandledCmdId) return lastHandledCmdId;
     try {
@@ -679,9 +719,8 @@
 
   function injectPrintHudButton() {
     const hud = document.getElementById(IDS.hud);
-    if (!hud) return false;
-    const body = hud.querySelector('.md-hud-body');
-    if (!body) return false;
+    const body = hud?.querySelector('.md-hud-body');
+    if (!hud || !body) return false;
     if (body.querySelector('[data-action="print-pdf"]')) return true;
 
     const btn = document.createElement('button');
@@ -698,11 +737,8 @@
     });
 
     const topBtn = body.querySelector('[data-action="top"]');
-    if (topBtn) {
-      body.insertBefore(btn, topBtn);
-    } else {
-      body.appendChild(btn);
-    }
+    if (topBtn) body.insertBefore(btn, topBtn);
+    else body.appendChild(btn);
     return true;
   }
 
@@ -722,21 +758,20 @@
 
   function bindListeners() {
     document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || !e.altKey || e.shiftKey) return;
       const k = (e.key || '').toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey) {
-        if (k === 'p') {
-          e.preventDefault();
-          e.stopPropagation();
-          runPrintPdf();
-        } else if (k === 'e') {
-          e.preventDefault();
-          e.stopPropagation();
-          exportHighlightsCommand();
-        } else if (k === 'r') {
-          e.preventDefault();
-          e.stopPropagation();
-          document.querySelector('#md-floating-hud [data-action="reset"]')?.click();
-        }
+      if (k === 'p') {
+        e.preventDefault();
+        e.stopPropagation();
+        runPrintPdf();
+      } else if (k === 'e') {
+        e.preventDefault();
+        e.stopPropagation();
+        exportHighlightsCommand();
+      } else if (k === 'r') {
+        e.preventDefault();
+        e.stopPropagation();
+        document.querySelector('#md-floating-hud [data-action="reset"]')?.click();
       }
     });
 
@@ -745,21 +780,19 @@
 
   function startObserver() {
     if (observer || !document.body) return;
+    const selector = `#${IDS.config}, #${IDS.hud}`;
     observer = new MutationObserver((mutations) => {
       let needsSync = false;
-      for (const m of mutations) {
-        for (const n of m.addedNodes) {
+      for (let i = 0; i < mutations.length && !needsSync; i++) {
+        const added = mutations[i].addedNodes;
+        for (let j = 0; j < added.length; j++) {
+          const n = added[j];
           if (n.nodeType !== 1) continue;
-          if (
-            n.id === IDS.config ||
-            n.id === IDS.hud ||
-            n.querySelector?.(`#${IDS.config}, #${IDS.hud}`)
-          ) {
+          if (n.id === IDS.config || n.id === IDS.hud || n.querySelector?.(selector)) {
             needsSync = true;
             break;
           }
         }
-        if (needsSync) break;
       }
       if (needsSync || (document.getElementById(IDS.hud) && !document.querySelector('[data-action="print-pdf"]'))) {
         scheduleSync(40);

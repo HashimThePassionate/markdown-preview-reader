@@ -2,6 +2,14 @@
 
 const vscode = require('vscode');
 
+/* ==========================================================================
+   1. Constants & Frozen Config
+   ========================================================================== */
+const CONFIG_SECTION = 'mdPreviewPlus';
+const PREVIEW_REFRESH_CMD = 'markdown.preview.refresh';
+const OPEN_SETTINGS_CMD = 'workbench.action.openSettings';
+const CONFIG_RULE_NAME = 'md_preview_plus_config';
+
 const VALID_FONTS = new Set([
   'system',
   'inter',
@@ -15,18 +23,37 @@ const VALID_FONTS = new Set([
   'poppins',
 ]);
 
+const ATTR_ESCAPE_MAP = Object.freeze({
+  '&': '&amp;',
+  '"': '&quot;',
+  "'": '&#39;',
+  '<': '&lt;',
+  '>': '&gt;',
+});
+const ATTR_ESCAPE_RE = /[&"'<>]/g;
+
+const PREVIEW_COMMANDS = Object.freeze([
+  Object.freeze(['mdPreviewPlus.toggleTheme', 'toggle-theme']),
+  Object.freeze(['mdPreviewPlus.cycleTheme', 'cycle-theme']),
+  Object.freeze(['mdPreviewPlus.exportHighlights', 'export-highlights']),
+  Object.freeze(['mdPreviewPlus.resetStepper', 'reset-stepper']),
+  Object.freeze(['mdPreviewPlus.printPdf', 'print-pdf']),
+]);
+
+/* ==========================================================================
+   2. Runtime State
+   ========================================================================== */
 let pendingCommand = null;
 
+/* ==========================================================================
+   3. Helpers
+   ========================================================================== */
 function escapeAttr(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  return String(value ?? '').replace(ATTR_ESCAPE_RE, (ch) => ATTR_ESCAPE_MAP[ch]);
 }
 
 function getSettings() {
-  const cfg = vscode.workspace.getConfiguration('mdPreviewPlus');
+  const cfg = vscode.workspace.getConfiguration(CONFIG_SECTION);
   const rawFont = String(cfg.get('fontFamily', 'system'));
   return {
     autoHighlight: Boolean(cfg.get('autoHighlight', true)),
@@ -67,7 +94,7 @@ async function queuePreviewCommand(action) {
   };
 
   try {
-    await vscode.commands.executeCommand('markdown.preview.refresh');
+    await vscode.commands.executeCommand(PREVIEW_REFRESH_CMD);
   } catch {
     vscode.window.showWarningMessage(
       'Open a Markdown Preview first to run this Markdown Preview Plus command.'
@@ -75,33 +102,29 @@ async function queuePreviewCommand(action) {
   }
 }
 
+/* ==========================================================================
+   4. Extension Lifecycle
+   ========================================================================== */
 function activate(context) {
-  context.subscriptions.push(
+  const disposables = [
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('mdPreviewPlus')) {
-        vscode.commands.executeCommand('markdown.preview.refresh');
+      if (e.affectsConfiguration(CONFIG_SECTION)) {
+        vscode.commands.executeCommand(PREVIEW_REFRESH_CMD);
       }
     }),
-
-    vscode.commands.registerCommand('mdPreviewPlus.toggleTheme', () =>
-      queuePreviewCommand('toggle-theme')
-    ),
-    vscode.commands.registerCommand('mdPreviewPlus.cycleTheme', () =>
-      queuePreviewCommand('cycle-theme')
-    ),
-    vscode.commands.registerCommand('mdPreviewPlus.exportHighlights', () =>
-      queuePreviewCommand('export-highlights')
-    ),
-    vscode.commands.registerCommand('mdPreviewPlus.resetStepper', () =>
-      queuePreviewCommand('reset-stepper')
-    ),
-    vscode.commands.registerCommand('mdPreviewPlus.printPdf', () =>
-      queuePreviewCommand('print-pdf')
-    ),
     vscode.commands.registerCommand('mdPreviewPlus.openSettings', () =>
-      vscode.commands.executeCommand('workbench.action.openSettings', 'mdPreviewPlus')
-    )
-  );
+      vscode.commands.executeCommand(OPEN_SETTINGS_CMD, CONFIG_SECTION)
+    ),
+  ];
+
+  for (let i = 0; i < PREVIEW_COMMANDS.length; i++) {
+    const [commandId, action] = PREVIEW_COMMANDS[i];
+    disposables.push(
+      vscode.commands.registerCommand(commandId, () => queuePreviewCommand(action))
+    );
+  }
+
+  context.subscriptions.push(...disposables);
 
   return {
     extendMarkdownIt(md) {
@@ -110,7 +133,7 @@ function activate(context) {
       }
       md.__mdppConfigInjected = true;
 
-      md.core.ruler.push('md_preview_plus_config', (state) => {
+      md.core.ruler.push(CONFIG_RULE_NAME, (state) => {
         try {
           if (!state || !Array.isArray(state.tokens) || typeof state.Token !== 'function') {
             return;
